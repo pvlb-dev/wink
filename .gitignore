@@ -35,3 +35,6 @@ mlflow.db
 
 # local logs
 *.log
+
+# local Kaggle orchestration
+kaggle-runs/
