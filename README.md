@@ -180,18 +180,21 @@ Quality saturates around 8–32 heads; speed keeps improving. Full tables:
 | hyper 10k | 0.0347 | 160.36 |
 | RAT-32 10k | 0.0351 | **156.12** |
 | RAT-32 20k cosine | 0.0326 @17k | 178.68 |
-| RAT-32 width 96, 10k | **0.0330** | **149.60** |
+| RAT-32 width 96, 10k | 0.0330 | 149.60 |
+| RAT width 256, 4L, 10k | **0.0312** | **134.99** |
 | quaternion level 2, 10k | 0.0342 | 170.04 |
 
 The honest story: RAT wins at 49 tokens; CIFAR is texture-level, not object-level;
-more steps can lower val while hurting FID; width helps, depth and higher levels
+more steps can lower val while hurting FID; width helps through 256 (FID 149.60
+to 134.99 at 7× params), depth and higher levels
 are not free wins. Reports:
 [`2026-11-19-cifar10-10k.md`](docs/experiments/2026-11-19-cifar10-10k.md),
 [`2026-11-20-cifar10-rat-chunked.md`](docs/experiments/2026-11-20-cifar10-rat-chunked.md),
 [`2026-11-20-cifar10-head-sweep.md`](docs/experiments/2026-11-20-cifar10-head-sweep.md),
 [`2026-11-20-cifar10-20k-cosine.md`](docs/experiments/2026-11-20-cifar10-20k-cosine.md),
 [`2026-11-21-cifar10-levels.md`](docs/experiments/2026-11-21-cifar10-levels.md),
-[`2026-11-21-cifar10-param-matched-10k.md`](docs/experiments/2026-11-21-cifar10-param-matched-10k.md).
+[`2026-11-21-cifar10-param-matched-10k.md`](docs/experiments/2026-11-21-cifar10-param-matched-10k.md),
+[`2026-11-29-cifar10-w256.md`](docs/experiments/2026-11-29-cifar10-w256.md).
 
 ### 0.1 — promptable MNIST
 
@@ -248,11 +251,11 @@ AGENTS.d/            private knowledge clone, not tracked here
 
 ## 🧭 Outlook
 
-- **0.1.0:** package the CPU MNIST release (quickstart, changelog, tag).
+- **0.1.x:** CPU MNIST release shipped; 0.1.1 is on PyPI as `wink-diffusion`.
 - **Fashion-MNIST:** second tiny dataset, same alpha/promptable pipeline.
 - **RGBA:** true colour + alpha diffusion, not just grayscale-as-alpha.
-- **CIFAR capacity:** width 128 and a fair level-2 schedule; the 96-wide run is
-  the current best FID.
+- **CIFAR capacity:** width 256 (3.75M) is the current best at FID 134.99;
+  next is width 288 / 4.74M at the same 10k budget, then a fair level-2 schedule.
 - **Text conditioning** and VAE/latent variants are out of scope for v0.
 
 <br>

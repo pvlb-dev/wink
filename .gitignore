@@ -38,3 +38,6 @@ mlflow.db
 
 # local Kaggle orchestration
 kaggle-runs/
+
+# local Kaggle downloads
+kaggle-data/

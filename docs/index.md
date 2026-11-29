@@ -40,6 +40,8 @@ length.
   — level 1 vs level 2 at ~250k params (3k screen).
 - [`experiments/2026-11-21-cifar10-param-matched-10k.md`](experiments/2026-11-21-cifar10-param-matched-10k.md)
   — the decisive 10k FID: level 2 170.04 vs level 1 156.12.
+- [`experiments/2026-11-29-cifar10-w256.md`](experiments/2026-11-29-cifar10-w256.md)
+  — 3.75M RAT width 256 at 10k: **FID 134.99** on T4.
 
 ## Evidence so far
 
@@ -51,7 +53,7 @@ length.
 | M2 long run | Does a 20k cosine run learn objects? | **no**: val 0.0326 at 17k, but FID 178.68 at 16k vs 156.12 at 10k; capacity, not steps |
 | M2 capacity | Does width/depth help? | **width yes**: 4L×96 val 0.0330, FID 149.60 vs 156.12; 6L depth control deferred (CPU) |
 | M2 levels | Do quaternion/octonion image diffusion work? | **yes**: level 2 works, but param-matched 10k FID **170.04 vs 156.12** for complex; level 1 stays practical. Level 3 1k works, ~14× cost |
-| M2 | Can it produce a reportable CIFAR-10 FID at 32×32? | hyper 10k: val 0.0347, **FID 160.36**; RAT 10k: val 0.0351, **FID 156.12** (chunked scan fix); both far from published numbers, one seed |
+| M2 | Can it produce a reportable CIFAR-10 FID at 32×32? | hyper 10k: val 0.0347, **FID 160.36**; RAT 10k: val 0.0351, **FID 156.12** (chunked scan fix); width 256 / 3.75M at 10k: **FID 134.99**, val 0.0312 |
 
 No number in this repo is a claim until the run report states the budget and the
 sample count. The M1 prior was recorded before the run: hyper expected to win on

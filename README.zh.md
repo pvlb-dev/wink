@@ -179,18 +179,20 @@ x0 [B,C,H,W] -> 4x4 patches -> complex patch embedding
 | hyper 10k | 0.0347 | 160.36 |
 | RAT-32 10k | 0.0351 | **156.12** |
 | RAT-32 20k cosine | 0.0326 @17k | 178.68 |
-| RAT-32 宽度 96，10k | **0.0330** | **149.60** |
+| RAT-32 宽度 96，10k | 0.0330 | 149.60 |
+| RAT 宽度 256，4L，10k | **0.0312** | **134.99** |
 | 四元数 level 2，10k | 0.0342 | 170.04 |
 
 诚实的说法：RAT 在 49 个 token 时胜出；CIFAR 只到纹理层面，而非物体层面；
-更多步数可以降低 val，却会损害 FID；加宽有帮助，加深和更高层级并非免费的胜利。
+更多步数可以降低 val，却会损害 FID；加宽到 256 有帮助（7× 参数下 FID 149.60 → 134.99），加深和更高层级并非免费的胜利。
 报告：
 [`2026-11-19-cifar10-10k.md`](docs/experiments/2026-11-19-cifar10-10k.md)、
 [`2026-11-20-cifar10-rat-chunked.md`](docs/experiments/2026-11-20-cifar10-rat-chunked.md)、
 [`2026-11-20-cifar10-head-sweep.md`](docs/experiments/2026-11-20-cifar10-head-sweep.md)、
 [`2026-11-20-cifar10-20k-cosine.md`](docs/experiments/2026-11-20-cifar10-20k-cosine.md)、
 [`2026-11-21-cifar10-levels.md`](docs/experiments/2026-11-21-cifar10-levels.md)、
-[`2026-11-21-cifar10-param-matched-10k.md`](docs/experiments/2026-11-21-cifar10-param-matched-10k.md)。
+[`2026-11-21-cifar10-param-matched-10k.md`](docs/experiments/2026-11-21-cifar10-param-matched-10k.md),
+[`2026-11-29-cifar10-w256.md`](docs/experiments/2026-11-29-cifar10-w256.md)。
 
 ### 0.1 —— 可提示 MNIST
 
@@ -245,11 +247,11 @@ AGENTS.d/            private knowledge clone, not tracked here
 
 ## 🧭 展望
 
-- **0.1.0：** 打包 CPU MNIST 发布（快速上手、变更日志、tag）。
+- **0.1.x：** CPU MNIST 已发布；0.1.1 以 `wink-diffusion` 上线 PyPI。
 - **Fashion-MNIST：** 第二个微小数据集，沿用相同的 alpha/可提示流程。
 - **RGBA：** 真彩色 + alpha 扩散，而不只是把灰度当作 alpha。
-- **CIFAR 容量：** 宽度 128 和一个公平的 level-2 调度；96 宽的运行是目前
-  最好的 FID。
+- **CIFAR 容量：** 宽度 256（3.75M）以 FID 134.99 成为当前最佳；
+  下一步是相同 10k 预算下的宽度 288 / 4.74M，然后是公平的 level-2 调度。
 - **文本条件** 以及 VAE/latent 变体不在 v0 的范围内。
 
 <br>

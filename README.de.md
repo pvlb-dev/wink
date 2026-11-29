@@ -184,18 +184,20 @@ Die Qualität sättigt bei etwa 8–32 Heads; die Geschwindigkeit steigt weiter.
 | hyper 10k | 0.0347 | 160.36 |
 | RAT-32 10k | 0.0351 | **156.12** |
 | RAT-32 20k cosine | 0.0326 @17k | 178.68 |
-| RAT-32 Breite 96, 10k | **0.0330** | **149.60** |
+| RAT-32 Breite 96, 10k | 0.0330 | 149.60 |
+| RAT Breite 256, 4L, 10k | **0.0312** | **134.99** |
 | Quaternion Level 2, 10k | 0.0342 | 170.04 |
 
 Die ehrliche Geschichte: RAT gewinnt bei 49 Tokens; CIFAR bleibt auf Textur-Ebene, nicht auf Objektebene;
-mehr Schritte können val senken und dabei FID verschlechtern; Breite hilft, Tiefe und höhere Level
+mehr Schritte können val senken und dabei FID verschlechtern; Breite hilft bis 256 (FID 149.60 → 134.99 bei 7× Parametern), Tiefe und höhere Level
 sind keine Gratis-Siege. Berichte:
 [`2026-11-19-cifar10-10k.md`](docs/experiments/2026-11-19-cifar10-10k.md),
 [`2026-11-20-cifar10-rat-chunked.md`](docs/experiments/2026-11-20-cifar10-rat-chunked.md),
 [`2026-11-20-cifar10-head-sweep.md`](docs/experiments/2026-11-20-cifar10-head-sweep.md),
 [`2026-11-20-cifar10-20k-cosine.md`](docs/experiments/2026-11-20-cifar10-20k-cosine.md),
 [`2026-11-21-cifar10-levels.md`](docs/experiments/2026-11-21-cifar10-levels.md),
-[`2026-11-21-cifar10-param-matched-10k.md`](docs/experiments/2026-11-21-cifar10-param-matched-10k.md).
+[`2026-11-21-cifar10-param-matched-10k.md`](docs/experiments/2026-11-21-cifar10-param-matched-10k.md),
+[`2026-11-29-cifar10-w256.md`](docs/experiments/2026-11-29-cifar10-w256.md).
 
 ### 0.1 — promptbares MNIST
 
@@ -252,11 +254,11 @@ AGENTS.d/            private knowledge clone, not tracked here
 
 ## 🧭 Ausblick
 
-- **0.1.0:** das CPU-MNIST-Release paketieren (Schnellstart, Changelog, Tag).
+- **0.1.x:** CPU-MNIST-Release ausgeliefert; 0.1.1 ist auf PyPI als `wink-diffusion`.
 - **Fashion-MNIST:** zweiter winziger Datensatz, dieselbe Alpha-/Promptable-Pipeline.
 - **RGBA:** echte Farbe + Alpha-Diffusion, nicht nur Graustufen-als-Alpha.
-- **CIFAR-Kapazität:** Breite 128 und ein fairer Level-2-Zeitplan; der 96-breite Lauf ist
-  die aktuell beste FID.
+- **CIFAR-Kapazität:** Breite 256 (3,75M) ist mit FID 134.99 der aktuelle Bestwert;
+  als Nächstes Breite 288 / 4,74M beim selben 10k-Budget, dann ein fairer Level-2-Plan.
 - **Textkonditionierung** und VAE-/Latent-Varianten sind für v0 außerhalb des Umfangs.
 
 <br>
