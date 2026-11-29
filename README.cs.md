@@ -185,18 +185,20 @@ Kvalita se nasycuje kolem 8–32 hlav; rychlost se dál zlepšuje. Plné tabulky
 | RAT-32 20k kosinus | 0.0326 @17k | 178.68 |
 | RAT-32 šířka 96, 10k | 0.0330 | 149.60 |
 | RAT šířka 256, 4L, 10k | **0.0312** | **134.99** |
+| RAT šířka 288, 4L, 10k | 0.0313 | 138.02 |
 | kvaternionová úroveň 2, 10k | 0.0342 | 170.04 |
 
 Poctivý příběh: RAT vyhrává při 49 tokenech; CIFAR je na úrovni textur, ne
 objektů; více kroků může snížit val, a přitom zhoršit FID; šířka pomáhá až do 256
-(FID 149.60 → 134.99 při 7× parametrech), hloubka a vyšší úrovně nejsou zadarmo. Reporty:
+(FID 149.60 → 134.99 při 7× parametrech) a pak se saturuje; šířka 288 klesla na 138.02. Hloubka a vyšší úrovně nejsou zadarmo. Reporty:
 [`2026-11-19-cifar10-10k.md`](docs/experiments/2026-11-19-cifar10-10k.md),
 [`2026-11-20-cifar10-rat-chunked.md`](docs/experiments/2026-11-20-cifar10-rat-chunked.md),
 [`2026-11-20-cifar10-head-sweep.md`](docs/experiments/2026-11-20-cifar10-head-sweep.md),
 [`2026-11-20-cifar10-20k-cosine.md`](docs/experiments/2026-11-20-cifar10-20k-cosine.md),
 [`2026-11-21-cifar10-levels.md`](docs/experiments/2026-11-21-cifar10-levels.md),
 [`2026-11-21-cifar10-param-matched-10k.md`](docs/experiments/2026-11-21-cifar10-param-matched-10k.md),
-[`2026-11-29-cifar10-w256.md`](docs/experiments/2026-11-29-cifar10-w256.md).
+[`2026-11-29-cifar10-w256.md`](docs/experiments/2026-11-29-cifar10-w256.md),
+[`2026-11-29-cifar10-w288.md`](docs/experiments/2026-11-29-cifar10-w288.md).
 
 ### 0.1 — promptovatelný MNIST
 
@@ -256,8 +258,9 @@ AGENTS.d/            private knowledge clone, not tracked here
 - **0.1.x:** CPU MNIST vydání je venku; 0.1.1 je na PyPI jako `wink-diffusion`.
 - **Fashion-MNIST:** druhá drobná datová sada, stejná alfa/promptovatelná pipeline.
 - **RGBA:** difúze skutečných barev + alfy, ne jen šedá jako alfa.
-- **Kapacita CIFAR:** šířka 256 (3,75M) je s FID 134.99 aktuální maximum;
-  dál šířka 288 / 4,74M při stejném 10k budgetu, pak férový plán pro úroveň 2.
+- **Kapacita CIFAR:** šířka 256 (3,75M) je s FID 134.99 maximum;
+  šířka 288 klesla na 138.02, takže škálování šířky zde končí. Dál hloubková
+  kontrola nebo channel+CFG.
 - **Podmínění textem** a varianty s VAE/latentem jsou mimo rozsah v0.
 
 <br>

@@ -189,11 +189,12 @@ x0 [B,C,H,W] -> 4x4 patches -> complex patch embedding
 | RAT-32 20k cosine | 0.0326 @17k | 178.68 |
 | RAT-32 width 96, 10k | 0.0330 | 149.60 |
 | RAT width 256, 4L, 10k | **0.0312** | **134.99** |
+| RAT width 288, 4L, 10k | 0.0313 | 138.02 |
 | quaternion level 2, 10k | 0.0342 | 170.04 |
 
 Честная история: RAT выигрывает при 49 токенах; CIFAR — это уровень текстур, а не
 объектов; больше шагов может снизить val, ухудшив FID; ширина помогает до 256
-(FID 149.60 → 134.99 при 7× параметрах), а глубина
+(FID 149.60 → 134.99 при 7× параметрах) и затем насыщается; ширина 288 упала до 138.02. А глубина
 и более высокие уровни — не бесплатные улучшения. Отчёты:
 [`2026-11-19-cifar10-10k.md`](docs/experiments/2026-11-19-cifar10-10k.md),
 [`2026-11-20-cifar10-rat-chunked.md`](docs/experiments/2026-11-20-cifar10-rat-chunked.md),
@@ -201,7 +202,8 @@ x0 [B,C,H,W] -> 4x4 patches -> complex patch embedding
 [`2026-11-20-cifar10-20k-cosine.md`](docs/experiments/2026-11-20-cifar10-20k-cosine.md),
 [`2026-11-21-cifar10-levels.md`](docs/experiments/2026-11-21-cifar10-levels.md),
 [`2026-11-21-cifar10-param-matched-10k.md`](docs/experiments/2026-11-21-cifar10-param-matched-10k.md),
-[`2026-11-29-cifar10-w256.md`](docs/experiments/2026-11-29-cifar10-w256.md).
+[`2026-11-29-cifar10-w256.md`](docs/experiments/2026-11-29-cifar10-w256.md),
+[`2026-11-29-cifar10-w288.md`](docs/experiments/2026-11-29-cifar10-w288.md).
 
 ### 0.1 — MNIST с промптами
 
@@ -264,8 +266,9 @@ AGENTS.d/            private knowledge clone, not tracked here
 - **Fashion-MNIST:** второй крошечный датасет, тот же пайплайн для alpha и
   промптов.
 - **RGBA:** настоящая цветная диффузия с alpha, а не просто grayscale-как-alpha.
-- **Ёмкость CIFAR:** ширина 256 (3,75M) — текущий лучший FID 134.99;
-  дальше ширина 288 / 4,74M при том же бюджете 10k, затем честное расписание уровня 2.
+- **Ёмкость CIFAR:** ширина 256 (3,75M) — лучший FID 134.99;
+  ширина 288 упала до 138.02, поэтому расширение ширины здесь заканчивается.
+  Дальше контроль глубины или channel+CFG.
 - **Текстовое кондиционирование** и варианты с VAE/латентами не входят в рамки v0.
 
 <br>

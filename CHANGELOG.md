@@ -10,6 +10,9 @@ the first PyPI release under the `wink-diffusion` distribution name.
 - CIFAR-10 RAT width-256 capacity run (3.75M params, 10k on T4): val x0-MSE
   **0.0312**, FID **134.99** vs 149.60 for the 0.55M width-96 model. Report:
   `docs/experiments/2026-11-29-cifar10-w256.md`.
+- CIFAR-10 RAT width-288 (4.74M params, 10k): val 0.0313, FID **138.02**;
+  **width saturates at 256**. Report:
+  `docs/experiments/2026-11-29-cifar10-w288.md`.
 
 ## [0.1.1] - 2026-11-26
 
