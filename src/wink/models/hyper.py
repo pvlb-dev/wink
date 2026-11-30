@@ -14,6 +14,7 @@ from tardits.modules import (
 )
 
 from wink.models.base import ImageModelConfig, ImageTransformerBase
+from wink.modules.rope import PositionGyRoPE
 
 
 class HyperImageAttention(nn.Module):
@@ -42,6 +43,18 @@ class HyperImageAttention(nn.Module):
         self.attn_dropout = nn.Dropout(config.dropout)
         self.out_dropout = HyperDropout(config.dropout)
 
+        self.grid_size = config.image_size // config.patch_size
+        self.row_rope = (
+            PositionGyRoPE(self.head_size, self.n_head, level=self.level)
+            if config.pos_embed == "rope2d"
+            else None
+        )
+        self.col_rope = (
+            PositionGyRoPE(self.head_size, self.n_head, level=self.level)
+            if config.pos_embed == "rope2d"
+            else None
+        )
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         b, t, c, hd = x.shape
         q = self.q_proj(x)
@@ -51,6 +64,17 @@ class HyperImageAttention(nn.Module):
         q = q.view(b, t, self.n_head, self.head_size, hd).transpose(1, 2)
         k = k.view(b, t, self.n_head, self.head_size, hd).transpose(1, 2)
         v = v.view(b, t, self.n_head, self.head_size, hd).transpose(1, 2)
+
+        if self.row_rope is not None:
+            if t % self.grid_size != 0:
+                raise ValueError(
+                    "rope2d needs a grid width that divides the token count; "
+                    f"got grid={self.grid_size}, T={t}"
+                )
+            rows = torch.arange(t, device=x.device) // self.grid_size
+            cols = torch.arange(t, device=x.device) % self.grid_size
+            q = self.col_rope(self.row_rope(q, rows), cols)
+            k = self.col_rope(self.row_rope(k, rows), cols)
 
         q_flat = q.flatten(start_dim=-2)
         k_flat = k.flatten(start_dim=-2)
