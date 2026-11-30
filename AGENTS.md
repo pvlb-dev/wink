@@ -16,7 +16,8 @@ image-specific code lives here. **No VAE**: diffusion runs directly in pixel
 space at 28×28 and 32×32. The first model is MNIST; CIFAR-10 is now measured.
 M1 is done: RAT-16 (200 steps, x0, EMA 0.999, 3k CPU steps) produces readable
 digits and beats matched hyper-4; M2 width 256 / 3.75M at 10k reached FID 134.99
-on T4, and width 288 regressed to 138.02. The evidence is in
+on T4; width 288 was a local dip, and 6L x width 384 / 20k / 12.54M reached
+FID 96.92. The evidence is in
 [`docs/findings/mnist-hyper-vs-rat.md`](docs/findings/mnist-hyper-vs-rat.md)
 and [`AGENTS.d/architecture.md`](AGENTS.d/architecture.md).
 

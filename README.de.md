@@ -187,10 +187,11 @@ Die Qualität sättigt bei etwa 8–32 Heads; die Geschwindigkeit steigt weiter.
 | RAT-32 Breite 96, 10k | 0.0330 | 149.60 |
 | RAT Breite 256, 4L, 10k | **0.0312** | **134.99** |
 | RAT Breite 288, 4L, 10k | 0.0313 | 138.02 |
+| RAT Breite 384, 6L, 20k | **0.0306** | **96.92** |
 | Quaternion Level 2, 10k | 0.0342 | 170.04 |
 
 Die ehrliche Geschichte: RAT gewinnt bei 49 Tokens; CIFAR bleibt auf Textur-Ebene, nicht auf Objektebene;
-mehr Schritte können val senken und dabei FID verschlechtern; Breite hilft bis 256 (FID 149.60 → 134.99 bei 7× Parametern) und sättigt dann; Breite 288 fiel auf 138.02. Tiefe und höhere Level
+mehr Schritte können val senken und dabei FID verschlechtern; Breite hilft bis 256 (FID 149.60 → 134.99 bei 7× Parametern); der 288-Punkt war ein lokaler Dip. Tiefe + 20k bei 12,54M brachten **96.92**. Die Kurve bewegt sich noch. Höhere Level
 sind keine Gratis-Siege. Berichte:
 [`2026-11-19-cifar10-10k.md`](docs/experiments/2026-11-19-cifar10-10k.md),
 [`2026-11-20-cifar10-rat-chunked.md`](docs/experiments/2026-11-20-cifar10-rat-chunked.md),
@@ -199,7 +200,8 @@ sind keine Gratis-Siege. Berichte:
 [`2026-11-21-cifar10-levels.md`](docs/experiments/2026-11-21-cifar10-levels.md),
 [`2026-11-21-cifar10-param-matched-10k.md`](docs/experiments/2026-11-21-cifar10-param-matched-10k.md),
 [`2026-11-29-cifar10-w256.md`](docs/experiments/2026-11-29-cifar10-w256.md),
-[`2026-11-29-cifar10-w288.md`](docs/experiments/2026-11-29-cifar10-w288.md).
+[`2026-11-29-cifar10-w288.md`](docs/experiments/2026-11-29-cifar10-w288.md),
+[`2026-11-30-cifar10-w384-6l-20k.md`](docs/experiments/2026-11-30-cifar10-w384-6l-20k.md).
 
 ### 0.1 — promptbares MNIST
 
@@ -259,9 +261,8 @@ AGENTS.d/            private knowledge clone, not tracked here
 - **0.1.x:** CPU-MNIST-Release ausgeliefert; 0.1.1 ist auf PyPI als `wink-diffusion`.
 - **Fashion-MNIST:** zweiter winziger Datensatz, dieselbe Alpha-/Promptable-Pipeline.
 - **RGBA:** echte Farbe + Alpha-Diffusion, nicht nur Graustufen-als-Alpha.
-- **CIFAR-Kapazität:** Breite 256 (3,75M) ist mit FID 134.99 der Bestwert;
-  Breite 288 fiel auf 138.02, also endet die Breiten-Skalierung hier. Als Nächstes
-  Tiefen-Kontrolle oder Channel+CFG.
+- **CIFAR-Kapazität:** 6L × Breite 384 / 20k ist mit **FID 96.92** (12,54M) der
+  Bestwert. Als Nächstes 8L × 384 (16,7M) oder 6L × 512 (22,2M), dann ein zweiter Seed.
 - **Textkonditionierung** und VAE-/Latent-Varianten sind für v0 außerhalb des Umfangs.
 
 <br>

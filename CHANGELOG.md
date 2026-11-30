@@ -11,8 +11,11 @@ the first PyPI release under the `wink-diffusion` distribution name.
   **0.0312**, FID **134.99** vs 149.60 for the 0.55M width-96 model. Report:
   `docs/experiments/2026-11-29-cifar10-w256.md`.
 - CIFAR-10 RAT width-288 (4.74M params, 10k): val 0.0313, FID **138.02**;
-  **width saturates at 256**. Report:
+  a local dip, not a saturation. Report:
   `docs/experiments/2026-11-29-cifar10-w288.md`.
+- CIFAR-10 RAT width-384 / 6L / 20k (12.54M params): val 0.0306, **FID 96.92**;
+  depth + more steps moved the curve well past the 3.75M point. Report:
+  `docs/experiments/2026-11-30-cifar10-w384-6l-20k.md`.
 
 ## [0.1.1] - 2026-11-26
 
