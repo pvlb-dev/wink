@@ -122,6 +122,8 @@ class RATDiT(ImageTransformerBase):
     arch = "rat"
 
     def _build_blocks(self, config: ImageModelConfig) -> nn.ModuleList:
+        if config.pos_embed == "rope2d":
+            raise ValueError("pos_embed='rope2d' is only implemented for the Hyper denoiser")
         block_config = TarditsModelConfig(
             level=config.level,
             block_size=self.num_patches,

@@ -54,3 +54,27 @@ def test_rat_row_rope_supports_64_patch_cifar_window():
     with torch.no_grad():
         out = model(x, torch.tensor([0]))
     assert out.shape == x.shape
+
+
+def test_hyper_two_axis_rope_forward_backward():
+    cfg = ImageModelConfig(
+        level=1,
+        image_size=32,
+        in_channels=3,
+        patch_size=4,
+        n_head=4,
+        n_embd=8,
+        n_layer=1,
+        num_classes=10,
+        pos_embed="rope2d",
+    )
+    model = build_model("hyper", cfg)
+    x = torch.randn(2, 3, 32, 32)
+    out = model(x, torch.tensor([0, 10]), torch.tensor([1, 2]))
+    assert out.shape == x.shape
+    out.square().mean().backward()
+    assert any(
+        p.grad is not None and torch.isfinite(p.grad).all()
+        for p in model.parameters()
+        if p.requires_grad
+    )

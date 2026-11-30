@@ -1,9 +1,8 @@
-"""Rotary position embedding for image rows.
+"""Rotary position embedding with explicit per-token positions.
 
 This is tardits' :class:`GyRoPE` rotor, with one difference: the position is
-supplied per token instead of being inferred from the sequence index. For image
-patches the position is the row index, so every patch in a row receives the same
-rotation. Columns are left to RAT's sequence decay/order.
+supplied per token instead of being inferred from the sequence index. RAT uses
+the row index; Hyper uses row and column rotors sequentially.
 """
 
 from __future__ import annotations
@@ -16,8 +15,13 @@ import torch.nn as nn
 from tardits.modules.core import cd_mul
 
 
-class RowGyRoPE(nn.Module):
-    """GyRoPE applied to q/k with one shared position per image row."""
+class PositionGyRoPE(nn.Module):
+    """GyRoPE with an explicit per-token position vector.
+
+    The rotor math is the tardits GyRoPE math. The difference is that positions
+    are supplied instead of inferred from a contiguous sequence, so the same
+    module can rotate by row indices, column indices, or any other position map.
+    """
 
     def __init__(self, head_size: int, n_head: int, level: int = 1):
         super().__init__()
@@ -86,3 +90,7 @@ class RowGyRoPE(nn.Module):
         r_imag = real_components[..., 1::2]
         rotor = torch.complex(r_real, r_imag)
         return cd_mul(x, rotor, level=self.level)
+
+
+class RowGyRoPE(PositionGyRoPE):
+    """Backward-compatible name for row-index rotation."""
