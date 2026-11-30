@@ -17,6 +17,7 @@ from tardits.models.rat import RATBlock, Rattention
 from tardits.modules.core import cd_conjugate, cd_mul
 
 from wink.models.base import ImageModelConfig, ImageTransformerBase
+from wink.modules.rope import RowGyRoPE
 
 
 class ChunkedBidirectionalRattention(Rattention):
@@ -27,6 +28,20 @@ class ChunkedBidirectionalRattention(Rattention):
     chunks, then applies the usual ``S_fwd + S_bwd - A_self`` combination. This
     keeps the float32 exponent bounded while preserving the exact kernel.
     """
+
+    def __init__(
+        self,
+        config: TarditsModelConfig,
+        row_rope: bool = False,
+        grid_w: int | None = None,
+    ) -> None:
+        super().__init__(config)
+        self.grid_w = int(grid_w) if grid_w is not None else None
+        self.row_rope = (
+            RowGyRoPE(self.head_size, self.n_head, level=self.level)
+            if row_rope
+            else None
+        )
 
     def _chunked_scan(
         self, kv_outer: torch.Tensor, chunk: int
@@ -61,8 +76,6 @@ class ChunkedBidirectionalRattention(Rattention):
             )
         if initial_state is not None or return_state:
             raise ValueError("bidirectional RAT does not expose a recurrent state")
-        if T <= chunk:
-            return super().forward(x)
 
         q = self.q_proj(x)
         k = self.k_proj(x)
@@ -71,6 +84,16 @@ class ChunkedBidirectionalRattention(Rattention):
         q = q.view(B, T, self.n_head, self.head_size, hyper_dim).transpose(1, 2)
         k = k.view(B, T, self.n_head, self.head_size, hyper_dim).transpose(1, 2)
         v = v.view(B, T, self.n_head, self.head_size, hyper_dim).transpose(1, 2)
+
+        if self.row_rope is not None:
+            if self.grid_w is None or T % self.grid_w != 0:
+                raise ValueError(
+                    "row_rope needs a grid width that divides the token count; "
+                    f"got grid_w={self.grid_w}, T={T}"
+                )
+            positions = torch.arange(T, device=x.device) // self.grid_w
+            q = self.row_rope(q, positions)
+            k = self.row_rope(k, positions)
 
         k_conj = cd_conjugate(k, level=self.level)
         v_exp = v.unsqueeze(-2)
@@ -112,6 +135,10 @@ class RATDiT(ImageTransformerBase):
         blocks = []
         for _ in range(config.n_layer):
             block = RATBlock(block_config)
-            block.sa = ChunkedBidirectionalRattention(block_config)
+            block.sa = ChunkedBidirectionalRattention(
+                block_config,
+                row_rope=config.pos_embed == "row_rope",
+                grid_w=config.grid_size,
+            )
             blocks.append(block)
         return nn.ModuleList(blocks)

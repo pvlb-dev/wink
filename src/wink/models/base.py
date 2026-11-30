@@ -43,7 +43,10 @@ class ImageModelConfig:
     # num_classes for a one-hot plane.
     cond_channels: int = 0
     time_conditioning: str = "rotor"  # rotor | additive | rotor+additive | none
-    pos_embed: str = "learned2d"  # learned2d | none
+    # "learned2d" is the WINK-specific additive row+col table; "row_rope"
+    # replaces it with vertical GyRoPE inside RAT attention; "none" disables
+    # explicit positions (RAT decay only).
+    pos_embed: str = "learned2d"  # learned2d | row_rope | none
 
     def __post_init__(self) -> None:
         if self.level < 1:
@@ -102,10 +105,10 @@ class ImageModelConfig:
                 f"unknown time_conditioning {self.time_conditioning!r}; "
                 "expected 'rotor', 'additive', 'rotor+additive' or 'none'"
             )
-        if self.pos_embed not in {"learned2d", "none"}:
+        if self.pos_embed not in {"learned2d", "row_rope", "none"}:
             raise ValueError(
                 f"unknown pos_embed {self.pos_embed!r}; "
-                "expected 'learned2d' or 'none'"
+                "expected 'learned2d', 'row_rope' or 'none'"
             )
 
     @property

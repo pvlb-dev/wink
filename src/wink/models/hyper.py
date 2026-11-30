@@ -87,6 +87,8 @@ class HyperDiT(ImageTransformerBase):
     arch = "hyper"
 
     def _build_blocks(self, config: ImageModelConfig) -> nn.ModuleList:
+        if config.pos_embed == "row_rope":
+            raise ValueError("pos_embed='row_rope' is only implemented for the RAT denoiser")
         return nn.ModuleList(
             [HyperImageBlock(config) for _ in range(config.n_layer)]
         )
