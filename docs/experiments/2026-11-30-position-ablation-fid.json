@@ -1,0 +1,15 @@
+{
+  "protocol": {
+    "dataset": "cifar10",
+    "steps": 10000,
+    "batch": 64,
+    "samples": 10000,
+    "seed": 1337,
+    "fid_seed": 0
+  },
+  "arms": {
+    "learned": 149.85825729644463,
+    "row_rope": 148.51812225029403,
+    "none": 174.4892729673682
+  }
+}

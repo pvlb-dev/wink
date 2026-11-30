@@ -16,6 +16,9 @@ the first PyPI release under the `wink-diffusion` distribution name.
 - CIFAR-10 RAT width-384 / 6L / 20k (12.54M params): val 0.0306, **FID 96.92**;
   depth + more steps moved the curve well past the 3.75M point. Report:
   `docs/experiments/2026-11-30-cifar10-w384-6l-20k.md`.
+- Position ablation at 4L×96 / 10k: row-only GyRoPE **148.52** FID vs learned
+  additive table 149.86 vs no position 174.49. Report:
+  `docs/experiments/2026-11-30-position-ablation.md`.
 
 ## [0.1.1] - 2026-11-26
 

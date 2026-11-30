@@ -46,6 +46,8 @@ length.
   — 4.74M width 288 at 10k: FID 138.02, a local dip.
 - [`experiments/2026-11-30-cifar10-w384-6l-20k.md`](experiments/2026-11-30-cifar10-w384-6l-20k.md)
   — 12.54M / 6L / 20k: **FID 96.92**; scaling still moving.
+- [`experiments/2026-11-30-position-ablation.md`](experiments/2026-11-30-position-ablation.md)
+  — row-only GyRoPE 148.52 vs learned table 149.86 vs no position 174.49 at 0.55M.
 
 ## Evidence so far
 

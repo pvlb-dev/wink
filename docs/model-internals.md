@@ -41,6 +41,11 @@ projects back to `C*p*p`. `Unpatchify` uses `F.fold`; the round trip is exact.
 - `FactorizedPositionEmbedding` keeps separate learned complex tables for the
   patch row and column and adds them. This encodes the 2D grid without a 2D
   RoPE. `pos_embed: none` disables it for ablation.
+- `pos_embed: row_rope` replaces the table with a vertical **row-only GyRoPE**
+  applied to q/k inside RAT: every patch in a row gets the same rotor, and
+  columns are left to RAT's sequence decay/order. 4L×96 at 10k: row GyRoPE
+  **148.52** FID vs learned table **149.86** vs no position **174.49**
+  (one seed; [`2026-11-30-position-ablation.md`](experiments/2026-11-30-position-ablation.md)).
 - `ClassEmbedding` is a learned `[num_classes, n_embd, hyper_dim]` complex table
   added to every token. `num_classes=0` is unconditional. No label dropout and
   no classifier-free guidance in v0.
