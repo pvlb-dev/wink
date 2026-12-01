@@ -72,8 +72,10 @@ projects back to `C*p*p`. `Unpatchify` uses `F.fold`; the round trip is exact.
   complex text table is prepended to the image patches; text tokens get one
   modality vector, image tokens keep the row/col rotors, and the time rotor is
   image-only. The head/unpatchify take only image tokens. One learned token on
-  MNIST reaches **100%** prompted accuracy at guidance 5. Report:
-  [`2026-12-01-mnist-text-prefix.md`](experiments/2026-12-01-mnist-text-prefix.md).
+  MNIST reaches **100%** prompted accuracy at guidance 5; five character tokens
+  (`zero … nine`) improve unguided accuracy from 76.1% to **87.8%**. Reports:
+  [`2026-12-01-mnist-text-prefix.md`](experiments/2026-12-01-mnist-text-prefix.md),
+  [`2026-12-01-mnist-multi-token.md`](experiments/2026-12-01-mnist-multi-token.md).
 
 ## Time rotor
 
