@@ -37,6 +37,7 @@ class ChunkedBidirectionalRattention(Rattention):
     ) -> None:
         super().__init__(config)
         self.grid_w = int(grid_w) if grid_w is not None else None
+        self.image_start = 0
         self.row_rope = (
             RowGyRoPE(self.head_size, self.n_head, level=self.level)
             if row_rope
@@ -86,14 +87,27 @@ class ChunkedBidirectionalRattention(Rattention):
         v = v.view(B, T, self.n_head, self.head_size, hyper_dim).transpose(1, 2)
 
         if self.row_rope is not None:
-            if self.grid_w is None or T % self.grid_w != 0:
+            image_t = T - self.image_start
+            if self.grid_w is None or image_t % self.grid_w != 0:
                 raise ValueError(
-                    "row_rope needs a grid width that divides the token count; "
-                    f"got grid_w={self.grid_w}, T={T}"
+                    "row_rope needs a grid width that divides the image token count; "
+                    f"got grid_w={self.grid_w}, image_t={image_t}"
                 )
-            positions = torch.arange(T, device=x.device) // self.grid_w
-            q = self.row_rope(q, positions)
-            k = self.row_rope(k, positions)
+            positions = torch.arange(image_t, device=x.device) // self.grid_w
+            if self.image_start:
+                q = torch.cat(
+                    [q[:, :, : self.image_start],
+                     self.row_rope(q[:, :, self.image_start :], positions)],
+                    dim=2,
+                )
+                k = torch.cat(
+                    [k[:, :, : self.image_start],
+                     self.row_rope(k[:, :, self.image_start :], positions)],
+                    dim=2,
+                )
+            else:
+                q = self.row_rope(q, positions)
+                k = self.row_rope(k, positions)
 
         k_conj = cd_conjugate(k, level=self.level)
         v_exp = v.unsqueeze(-2)

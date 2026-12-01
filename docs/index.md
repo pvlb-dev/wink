@@ -56,6 +56,8 @@ length.
   — class rotor vs additive vs channel for CFG: channel wins guided, rotor wins unguided.
 - [`experiments/2026-12-01-cifar10-w384-6l-rowrope.md`](experiments/2026-12-01-cifar10-w384-6l-rowrope.md)
   — 12.5M CIFAR: RAT row GyRoPE **83.30** FID, Hyper 2D GyRoPE 101.26.
+- [`experiments/2026-12-01-mnist-text-prefix.md`](experiments/2026-12-01-mnist-text-prefix.md)
+  — joint text prefix, one learned token: **100%** prompted accuracy at g=5.
 
 ## Evidence so far
 

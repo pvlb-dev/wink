@@ -31,6 +31,9 @@ the first PyPI release under the `wink-diffusion` distribution name.
 - CIFAR-10 12.5M: RAT row GyRoPE **83.30** FID vs learned table 96.92; Hyper
   2D GyRoPE 101.26. Report:
   `docs/experiments/2026-12-01-cifar10-w384-6l-rowrope.md`.
+- Joint text prefix on MNIST: one learned token, prepended to image patches,
+  reaches **100%** prompted classifier accuracy at guidance 5 vs 96.9% for the
+  channel plane. Report: `docs/experiments/2026-12-01-mnist-text-prefix.md`.
 
 ## [0.1.1] - 2026-11-26
 

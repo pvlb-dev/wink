@@ -68,6 +68,12 @@ projects back to `C*p*p`. `Unpatchify` uses `F.fold`; the round trip is exact.
   [`2026-12-01-mnist-class-rotor.md`](experiments/2026-12-01-mnist-class-rotor.md).
 - `class_dropout` replaces labels with `-1`; `GaussianDiffusion.sample` uses
   guidance `pred_null + g * (pred_cond - pred_null)`.
+- `text_vocab_size > 0` switches `y` to prompt token ids (0 = null). A learned
+  complex text table is prepended to the image patches; text tokens get one
+  modality vector, image tokens keep the row/col rotors, and the time rotor is
+  image-only. The head/unpatchify take only image tokens. One learned token on
+  MNIST reaches **100%** prompted accuracy at guidance 5. Report:
+  [`2026-12-01-mnist-text-prefix.md`](experiments/2026-12-01-mnist-text-prefix.md).
 
 ## Time rotor
 

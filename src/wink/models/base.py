@@ -39,6 +39,11 @@ class ImageModelConfig:
     n_layer: int = 4
     dropout: float = 0.0
     num_classes: int = 0
+    # Optional learned text prefix. `text_vocab_size > 0` makes `y` a tensor of
+    # token ids (0 = null) instead of class labels. This is a fixed-length
+    # prefix, not a tokenizer; the text model produces the ids.
+    text_vocab_size: int = 0
+    text_max_len: int = 0
     # "additive" adds a learned class code to every patch token; "channel"
     # appends a one-hot class plane; "rotor" multiplies every token by a
     # per-class hypercomplex rotor (null class = identity).
@@ -85,6 +90,18 @@ class ImageModelConfig:
         if self.num_classes < 0:
             raise ValueError(
                 f"num_classes must be >= 0, got {self.num_classes}"
+            )
+        if self.text_vocab_size < 0 or self.text_max_len < 0:
+            raise ValueError("text_vocab_size and text_max_len must be >= 0")
+        if (self.text_vocab_size == 0) != (self.text_max_len == 0):
+            raise ValueError(
+                "text_vocab_size and text_max_len must either both be 0 "
+                "or both be > 0"
+            )
+        if self.text_vocab_size > 0 and self.num_classes > 0:
+            raise ValueError(
+                "text prefix and class conditioning are separate modes; "
+                "set num_classes=0 when text_vocab_size > 0"
             )
         if self.cond_channels < 0:
             raise ValueError(
@@ -209,6 +226,68 @@ class ClassEmbedding(nn.Module):
         return self.weight[y].unsqueeze(1)  # [B, 1, C, hyper_dim]
 
 
+class TextPrefixEmbedding(nn.Module):
+    """Learned token ids -> complex prefix tokens.
+
+    One token per prompt for the first experiment; ``text_max_len`` exists so
+    multi-token prompts can share the same plumbing. There is no tokenizer here:
+    the caller supplies ids, and 0 is the null token.
+    """
+
+    def __init__(self, vocab_size: int, max_len: int, n_embd: int, level: int):
+        super().__init__()
+        if vocab_size < 1 or max_len < 1:
+            raise ValueError("vocab_size and max_len must be >= 1")
+        self.vocab_size = int(vocab_size)
+        self.max_len = int(max_len)
+        self.n_embd = int(n_embd)
+        self.hyper_dim = 2 ** (level - 1)
+        self.embed = nn.Parameter(
+            torch.empty(vocab_size, n_embd, self.hyper_dim, dtype=torch.complex64)
+        )
+        self.pos = (
+            nn.Parameter(
+                torch.empty(max_len, n_embd, self.hyper_dim, dtype=torch.complex64)
+            )
+            if max_len > 1
+            else None
+        )
+        self.text_type = nn.Parameter(
+            torch.empty(n_embd, self.hyper_dim, dtype=torch.complex64)
+        )
+        self._reset_parameters(level)
+
+    def _reset_parameters(self, level: int) -> None:
+        with torch.no_grad():
+            std = 1.0 / math.sqrt(2.0**level)
+            for param in [self.embed] + ([self.pos] if self.pos is not None else []) + [self.text_type]:
+                real = torch.randn_like(param.real) * std
+                imag = torch.randn_like(param.imag) * std
+                param.copy_(torch.complex(real, imag))
+
+    def forward(self, ids: torch.Tensor | None, batch: int, device) -> torch.Tensor:
+        if ids is None:
+            ids = torch.zeros(batch, self.max_len, dtype=torch.long, device=device)
+        else:
+            ids = ids.long()
+            if ids.ndim == 1:
+                ids = ids.unsqueeze(1)
+            if ids.ndim != 2 or ids.shape[0] != batch or ids.shape[1] != self.max_len:
+                raise ValueError(
+                    f"text ids must be [B, {self.max_len}] or [B], got {tuple(ids.shape)}"
+                )
+            if ids.min().item() < 0 or ids.max().item() >= self.vocab_size:
+                raise ValueError(
+                    f"text ids must be in [0, {self.vocab_size}), got "
+                    f"[{ids.min().item()}, {ids.max().item()}]"
+                )
+        out = self.embed[ids].unsqueeze(2)  # [B, L, 1, C, hd]
+        out = out + self.text_type.unsqueeze(0).unsqueeze(0).unsqueeze(0)
+        if self.pos is not None:
+            out = out + self.pos[: ids.shape[1]].unsqueeze(0).unsqueeze(2)
+        return out.squeeze(2)
+
+
 class ImageTransformerBase(nn.Module):
     """Patch-based complex denoiser; subclasses only build the blocks."""
 
@@ -236,6 +315,16 @@ class ImageTransformerBase(nn.Module):
                 config.level,
             )
             if config.pos_embed == "learned2d"
+            else None
+        )
+        self.text_embed = (
+            TextPrefixEmbedding(
+                config.text_vocab_size,
+                config.text_max_len,
+                config.n_embd,
+                config.level,
+            )
+            if config.text_vocab_size > 0
             else None
         )
         self.class_conditioning = config.class_conditioning
@@ -298,9 +387,18 @@ class ImageTransformerBase(nn.Module):
                     ).to(x.dtype)
                     plane[valid] = codes[:, :, None, None]
             x = torch.cat([x, plane], dim=1)
-        h = self.patch_embed(self.patchify(x))
+        h_img = self.patch_embed(self.patchify(x))
         if self.pos_embed is not None:
-            h = h + self.pos_embed().unsqueeze(0)
+            h_img = h_img + self.pos_embed().unsqueeze(0)
+
+        text_len = 0
+        if self.text_embed is not None:
+            text = self.text_embed(y, x.shape[0], x.device)
+            text_len = text.shape[1]
+            h = torch.cat([text, h_img], dim=1)
+        else:
+            h = h_img
+
         if self.class_embed is not None and y is not None:
             valid = y >= 0
             if valid.any():
@@ -309,12 +407,29 @@ class ImageTransformerBase(nn.Module):
                 h = h + code * mask
         if self.class_rotor is not None:
             h = self.class_rotor(h, y)
+
+        # Time is a property of the noisy image, not of clean text tokens.
+        if text_len:
+            h_img = h[:, text_len:]
+        else:
+            h_img = h
         if self.time_rotor is not None:
-            h = self.time_rotor(h, timesteps)
+            h_img = self.time_rotor(h_img, timesteps)
         if self.time_additive is not None:
-            h = h + self.time_additive(timesteps)
+            h_img = h_img + self.time_additive(timesteps)
+        if text_len:
+            h = torch.cat([h[:, :text_len], h_img], dim=1)
+        else:
+            h = h_img
+
         for block in self.blocks:
+            # The block owns the attention module; tell it where the image
+            # tokens start so image-only position rotors never touch text.
+            if hasattr(block, "sa"):
+                block.sa.image_start = text_len
             h = block(h)
+        if text_len:
+            h = h[:, text_len:]
         h = self.ln_f(h)
         return self.unpatchify(self.head(h))
 
