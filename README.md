@@ -180,16 +180,24 @@ Quality saturates around 8–32 heads; speed keeps improving. Full tables:
 | hyper 10k | 0.0347 | 160.36 |
 | RAT-32 10k | 0.0351 | **156.12** |
 | RAT-32 20k cosine | 0.0326 @17k | 178.68 |
-| RAT-32 width 96, 10k | 0.0330 | 149.60 |
+| RAT-32 width 96, learned table, 10k | 0.0330 | 149.60 |
+| hyper width 96, 2D GyRoPE, 10k | 0.0328 | **134.74** |
+| hyper width 96, 2D GyRoPE, level 2, 10k | 0.0333 | 134.62 |
+| RAT width 96, row GyRoPE, 10k (2 seeds) | 0.0322–0.0328 | 144.48–148.52 |
+| RAT width 96, row GyRoPE, level 2, 10k | 0.0315 | 138.15 |
 | RAT width 256, 4L, 10k | **0.0312** | **134.99** |
 | RAT width 288, 4L, 10k | 0.0313 | 138.02 |
 | RAT width 384, 6L, 20k | **0.0306** | **96.92** |
 | quaternion level 2, 10k | 0.0342 | 170.04 |
 
-The honest story: RAT wins at 49 tokens; CIFAR is texture-level, not object-level;
-more steps can lower val while hurting FID; width helps through 256 (FID
-149.60 to 134.99 at 7× params), the 288-only point was a local dip, and adding
-depth + 20k at 12.54M moved FID to **96.92**. The curve is still moving. Reports:
+The honest story: RAT wins at 49 tokens; CIFAR is texture-level, not object-level.
+Position control changed the CIFAR attention picture: at 4L×96/10k, Hyper with
+sequential 2D GyRoPE reaches **134.74** FID vs RAT row-GyRoPE **144.48–148.52**,
+so Hyper is ahead at matched size; level 2 is a tie for Hyper (134.62) and an
+improvement for RAT (138.15). More steps can lower val while hurting FID; width
+helps through 256 (FID 149.60 to 134.99 at 7× params), the 288-only point was a
+local dip, and depth + 20k at 12.54M moved FID to **96.92**. RAT still holds the
+best absolute FID, by scale. Reports:
 [`2026-11-19-cifar10-10k.md`](docs/experiments/2026-11-19-cifar10-10k.md),
 [`2026-11-20-cifar10-rat-chunked.md`](docs/experiments/2026-11-20-cifar10-rat-chunked.md),
 [`2026-11-20-cifar10-head-sweep.md`](docs/experiments/2026-11-20-cifar10-head-sweep.md),
@@ -198,7 +206,9 @@ depth + 20k at 12.54M moved FID to **96.92**. The curve is still moving. Reports
 [`2026-11-21-cifar10-param-matched-10k.md`](docs/experiments/2026-11-21-cifar10-param-matched-10k.md),
 [`2026-11-29-cifar10-w256.md`](docs/experiments/2026-11-29-cifar10-w256.md),
 [`2026-11-29-cifar10-w288.md`](docs/experiments/2026-11-29-cifar10-w288.md),
-[`2026-11-30-cifar10-w384-6l-20k.md`](docs/experiments/2026-11-30-cifar10-w384-6l-20k.md).
+[`2026-11-30-cifar10-w384-6l-20k.md`](docs/experiments/2026-11-30-cifar10-w384-6l-20k.md),
+[`2026-12-01-hyper-position.md`](docs/experiments/2026-12-01-hyper-position.md),
+[`2026-12-01-rat-seed-level.md`](docs/experiments/2026-12-01-rat-seed-level.md).
 
 ### 0.1 — promptable MNIST
 
@@ -259,7 +269,9 @@ AGENTS.d/            private knowledge clone, not tracked here
 - **Fashion-MNIST:** second tiny dataset, same alpha/promptable pipeline.
 - **RGBA:** true colour + alpha diffusion, not just grayscale-as-alpha.
 - **CIFAR capacity:** 6L × width 384 / 20k is the current best at **FID 96.92**
-  (12.54M). Next: 8L × 384 (16.7M) or 6L × 512 (22.2M), then a second seed.
+  (12.54M). At matched 4L×96/10k, Hyper 2D GyRoPE now leads RAT (134.74 vs
+  144.48–148.52); next is scaling Hyper with the fixed 2D rotors and testing
+  RAT level 2 at larger width.
 - **Text conditioning** and VAE/latent variants are out of scope for v0.
 
 <br>

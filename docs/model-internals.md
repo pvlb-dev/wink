@@ -44,8 +44,15 @@ projects back to `C*p*p`. `Unpatchify` uses `F.fold`; the round trip is exact.
 - `pos_embed: row_rope` replaces the table with a vertical **row-only GyRoPE**
   applied to q/k inside RAT: every patch in a row gets the same rotor, and
   columns are left to RAT's sequence decay/order. 4L×96 at 10k: row GyRoPE
-  **148.52** FID vs learned table **149.86** vs no position **174.49**
-  (one seed; [`2026-11-30-position-ablation.md`](experiments/2026-11-30-position-ablation.md)).
+  **148.52 / 144.48** FID across two seeds vs learned table **149.86 / 154.99**
+  vs no position **174.49**. Report:
+  [`2026-11-30-position-ablation.md`](experiments/2026-11-30-position-ablation.md).
+- `pos_embed: rope2d` is the Hyper path: two GyRoPE rotors, row then column,
+  applied to q/k as `col_rope(row_rope(x))`. Same modules for q and k; no v
+  rotation, no addition, no pre-multiplied rotor. 4L×96 at 10k: **134.74**
+  FID vs learned table **138.05** vs no position **266.99**. Level 2 with
+  the same rotors is **134.62**. Report:
+  [`2026-12-01-hyper-position.md`](experiments/2026-12-01-hyper-position.md).
 - `ClassEmbedding` is a learned `[num_classes, n_embd, hyper_dim]` complex table
   added to every token. `num_classes=0` is unconditional. No label dropout and
   no classifier-free guidance in v0.

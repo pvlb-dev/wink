@@ -47,7 +47,11 @@ length.
 - [`experiments/2026-11-30-cifar10-w384-6l-20k.md`](experiments/2026-11-30-cifar10-w384-6l-20k.md)
   — 12.54M / 6L / 20k: **FID 96.92**; scaling still moving.
 - [`experiments/2026-11-30-position-ablation.md`](experiments/2026-11-30-position-ablation.md)
-  — row-only GyRoPE 148.52 vs learned table 149.86 vs no position 174.49 at 0.55M.
+  — RAT row-only GyRoPE 148.52/144.48 vs learned table 149.86/154.99 at 0.55M.
+- [`experiments/2026-12-01-hyper-position.md`](experiments/2026-12-01-hyper-position.md)
+  — Hyper sequential 2D GyRoPE **134.74** vs table 138.05 vs no position 266.99.
+- [`experiments/2026-12-01-rat-seed-level.md`](experiments/2026-12-01-rat-seed-level.md)
+  — RAT seed repeat and level 2: 1.09M FID **138.15**.
 
 ## Evidence so far
 
@@ -59,7 +63,7 @@ length.
 | M2 long run | Does a 20k cosine run learn objects? | **no**: val 0.0326 at 17k, but FID 178.68 at 16k vs 156.12 at 10k; capacity, not steps |
 | M2 capacity | Does width/depth help? | **width yes**: 4L×96 val 0.0330, FID 149.60 vs 156.12; 6L depth control deferred (CPU) |
 | M2 levels | Do quaternion/octonion image diffusion work? | **yes**: level 2 works, but param-matched 10k FID **170.04 vs 156.12** for complex; level 1 stays practical. Level 3 1k works, ~14× cost |
-| M2 | Can it produce a reportable CIFAR-10 FID at 32×32? | hyper 10k: val 0.0347, **FID 160.36**; RAT 10k: val 0.0351, **FID 156.12** (chunked scan fix); width 256 / 3.75M at 10k: **FID 134.99**, val 0.0312; width 288 / 4.74M: FID 138.02 (local dip); width 384 / 6L / 20k / 12.54M: **FID 96.92** |
+| M2 | Can it produce a reportable CIFAR-10 FID at 32×32? | hyper 10k: val 0.0347, **FID 160.36**; RAT 10k: val 0.0351, **FID 156.12** (chunked scan fix); width 256 / 3.75M at 10k: **FID 134.99**, val 0.0312; width 288 / 4.74M: FID 138.02 (local dip); width 384 / 6L / 20k / 12.54M: **FID 96.92**; position-controlled 4L×96: Hyper 2D GyRoPE **134.74** vs RAT row GyRoPE 144.48–148.52, RAT level 2 138.15 |
 
 No number in this repo is a claim until the run report states the budget and the
 sample count. The M1 prior was recorded before the run: hyper expected to win on

@@ -185,6 +185,10 @@ Die Qualität sättigt bei etwa 8–32 Heads; die Geschwindigkeit steigt weiter.
 | RAT-32 10k | 0.0351 | **156.12** |
 | RAT-32 20k cosine | 0.0326 @17k | 178.68 |
 | RAT-32 Breite 96, 10k | 0.0330 | 149.60 |
+| hyper width 96, 2D GyRoPE, 10k | 0.0328 | **134.74** |
+| hyper width 96, 2D GyRoPE, level 2, 10k | 0.0333 | 134.62 |
+| RAT width 96, row GyRoPE, 10k (2 seeds) | 0.0322–0.0328 | 144.48–148.52 |
+| RAT width 96, row GyRoPE, level 2, 10k | 0.0315 | 138.15 |
 | RAT Breite 256, 4L, 10k | **0.0312** | **134.99** |
 | RAT Breite 288, 4L, 10k | 0.0313 | 138.02 |
 | RAT Breite 384, 6L, 20k | **0.0306** | **96.92** |
@@ -192,7 +196,8 @@ Die Qualität sättigt bei etwa 8–32 Heads; die Geschwindigkeit steigt weiter.
 
 Die ehrliche Geschichte: RAT gewinnt bei 49 Tokens; CIFAR bleibt auf Textur-Ebene, nicht auf Objektebene;
 mehr Schritte können val senken und dabei FID verschlechtern; Breite hilft bis 256 (FID 149.60 → 134.99 bei 7× Parametern); der 288-Punkt war ein lokaler Dip. Tiefe + 20k bei 12,54M brachten **96.92**. Die Kurve bewegt sich noch. Höhere Level
-sind keine Gratis-Siege. Berichte:
+sind keine Gratis-Siege. Positionskontrolle: Hyper mit 2D GyRoPE **134.74** vs RAT row-GyRoPE **144.48–148.52** bei gleicher Größe; Hyper Level 2 134.62, RAT Level 2 138.15. RAT 12,54M bleibt mit **96.92** der absolute Bestwert.
+Berichte:
 [`2026-11-19-cifar10-10k.md`](docs/experiments/2026-11-19-cifar10-10k.md),
 [`2026-11-20-cifar10-rat-chunked.md`](docs/experiments/2026-11-20-cifar10-rat-chunked.md),
 [`2026-11-20-cifar10-head-sweep.md`](docs/experiments/2026-11-20-cifar10-head-sweep.md),
@@ -201,7 +206,9 @@ sind keine Gratis-Siege. Berichte:
 [`2026-11-21-cifar10-param-matched-10k.md`](docs/experiments/2026-11-21-cifar10-param-matched-10k.md),
 [`2026-11-29-cifar10-w256.md`](docs/experiments/2026-11-29-cifar10-w256.md),
 [`2026-11-29-cifar10-w288.md`](docs/experiments/2026-11-29-cifar10-w288.md),
-[`2026-11-30-cifar10-w384-6l-20k.md`](docs/experiments/2026-11-30-cifar10-w384-6l-20k.md).
+[`2026-11-30-cifar10-w384-6l-20k.md`](docs/experiments/2026-11-30-cifar10-w384-6l-20k.md),
+[`2026-12-01-hyper-position.md`](docs/experiments/2026-12-01-hyper-position.md),
+[`2026-12-01-rat-seed-level.md`](docs/experiments/2026-12-01-rat-seed-level.md).
 
 ### 0.1 — promptbares MNIST
 

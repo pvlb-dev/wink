@@ -1,0 +1,22 @@
+{
+  "protocol": {
+    "dataset": "cifar10",
+    "steps": 10000,
+    "batch": 64,
+    "samples": 10000,
+    "fid_seed": 0
+  },
+  "hyper": {
+    "table_seed1": 138.0513,
+    "rope2d_seed1": 134.7443,
+    "none_seed1": 266.9933,
+    "rope2d_level2_seed1": 134.6172
+  },
+  "rat": {
+    "rowrope_seed1": 148.51812225029403,
+    "rowrope_seed2": 144.4841,
+    "table_seed1": 149.85825729644463,
+    "table_seed2": 154.9930,
+    "rowrope_level2_seed1": 138.1507
+  }
+}

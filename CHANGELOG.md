@@ -16,9 +16,15 @@ the first PyPI release under the `wink-diffusion` distribution name.
 - CIFAR-10 RAT width-384 / 6L / 20k (12.54M params): val 0.0306, **FID 96.92**;
   depth + more steps moved the curve well past the 3.75M point. Report:
   `docs/experiments/2026-11-30-cifar10-w384-6l-20k.md`.
-- Position ablation at 4L×96 / 10k: row-only GyRoPE **148.52** FID vs learned
-  additive table 149.86 vs no position 174.49. Report:
+- Position ablation at 4L×96 / 10k: RAT row-only GyRoPE **148.52 / 144.48**
+  across two seeds vs learned table 149.86 / 154.99. Report:
   `docs/experiments/2026-11-30-position-ablation.md`.
+- Hyper sequential 2D GyRoPE: **134.74** FID vs learned table 138.05 vs no
+  position 266.99; Hyper level 2 is 134.62. At matched 4L×96/10k Hyper now
+  beats RAT (row GyRoPE 144.48–148.52). Report:
+  `docs/experiments/2026-12-01-hyper-position.md`.
+- RAT row GyRoPE level 2 reaches **138.15** FID at 1.09M; seed repeat confirms
+  the row rotor. Report: `docs/experiments/2026-12-01-rat-seed-level.md`.
 
 ## [0.1.1] - 2026-11-26
 

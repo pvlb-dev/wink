@@ -17,7 +17,9 @@ space at 28×28 and 32×32. The first model is MNIST; CIFAR-10 is now measured.
 M1 is done: RAT-16 (200 steps, x0, EMA 0.999, 3k CPU steps) produces readable
 digits and beats matched hyper-4; M2 width 256 / 3.75M at 10k reached FID 134.99
 on T4; width 288 was a local dip, and 6L x width 384 / 20k / 12.54M reached
-FID 96.92. The evidence is in
+FID 96.92. Position-controlled 4L x 96 / 10k flips the CIFAR comparison:
+Hyper with sequential 2D GyRoPE reaches 134.74 vs RAT row-GyRoPE 144.48-148.52;
+Hyper level 2 is 134.62, RAT level 2 138.15. The evidence is in
 [`docs/findings/mnist-hyper-vs-rat.md`](docs/findings/mnist-hyper-vs-rat.md)
 and [`AGENTS.d/architecture.md`](AGENTS.d/architecture.md).
 

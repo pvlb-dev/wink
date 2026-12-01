@@ -187,7 +187,11 @@ x0 [B,C,H,W] -> 4x4 patches -> complex patch embedding
 | hyper 10k | 0.0347 | 160.36 |
 | RAT-32 10k | 0.0351 | **156.12** |
 | RAT-32 20k cosine | 0.0326 @17k | 178.68 |
-| RAT-32 width 96, 10k | 0.0330 | 149.60 |
+| RAT-32 width 96, learned table, 10k | 0.0330 | 149.60 |
+| hyper width 96, 2D GyRoPE, 10k | 0.0328 | **134.74** |
+| hyper width 96, 2D GyRoPE, level 2, 10k | 0.0333 | 134.62 |
+| RAT width 96, row GyRoPE, 10k (2 seeds) | 0.0322–0.0328 | 144.48–148.52 |
+| RAT width 96, row GyRoPE, level 2, 10k | 0.0315 | 138.15 |
 | RAT width 256, 4L, 10k | **0.0312** | **134.99** |
 | RAT width 288, 4L, 10k | 0.0313 | 138.02 |
 | RAT width 384, 6L, 20k | **0.0306** | **96.92** |
@@ -196,7 +200,8 @@ x0 [B,C,H,W] -> 4x4 patches -> complex patch embedding
 Честная история: RAT выигрывает при 49 токенах; CIFAR — это уровень текстур, а не
 объектов; больше шагов может снизить val, ухудшив FID; ширина помогает до 256
 (FID 149.60 → 134.99 при 7× параметрах); точка 288 была локальным провалом. Глубина + 20k при 12,54M дали **96.92**. Кривая ещё движется. А глубина
-и более высокие уровни — не бесплатные улучшения. Отчёты:
+и более высокие уровни — не бесплатные улучшения. Контроль позиций: Hyper с 2D GyRoPE **134.74** против RAT row-GyRoPE **144.48–148.52** при том же размере; Hyper level 2 134.62, RAT level 2 138.15. RAT 12,54M остаётся абсолютным лучшим с **96.92**.
+Отчёты:
 [`2026-11-19-cifar10-10k.md`](docs/experiments/2026-11-19-cifar10-10k.md),
 [`2026-11-20-cifar10-rat-chunked.md`](docs/experiments/2026-11-20-cifar10-rat-chunked.md),
 [`2026-11-20-cifar10-head-sweep.md`](docs/experiments/2026-11-20-cifar10-head-sweep.md),
@@ -205,7 +210,9 @@ x0 [B,C,H,W] -> 4x4 patches -> complex patch embedding
 [`2026-11-21-cifar10-param-matched-10k.md`](docs/experiments/2026-11-21-cifar10-param-matched-10k.md),
 [`2026-11-29-cifar10-w256.md`](docs/experiments/2026-11-29-cifar10-w256.md),
 [`2026-11-29-cifar10-w288.md`](docs/experiments/2026-11-29-cifar10-w288.md),
-[`2026-11-30-cifar10-w384-6l-20k.md`](docs/experiments/2026-11-30-cifar10-w384-6l-20k.md).
+[`2026-11-30-cifar10-w384-6l-20k.md`](docs/experiments/2026-11-30-cifar10-w384-6l-20k.md),
+[`2026-12-01-hyper-position.md`](docs/experiments/2026-12-01-hyper-position.md),
+[`2026-12-01-rat-seed-level.md`](docs/experiments/2026-12-01-rat-seed-level.md).
 
 ### 0.1 — MNIST с промптами
 
