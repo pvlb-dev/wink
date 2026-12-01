@@ -13,7 +13,7 @@ python -m http.server 5001 -d web
 # http://127.0.0.1:5001
 ```
 
-The first load fetches `static/weights.json` (5.2 MB); after that the model is in the
+The first load fetches `static/weights.json` (5.0 MB); after that the model is in the
 page. Denoising runs in a Web Worker so the UI stays responsive; a sample takes
 roughly 2–4 s on a laptop.
 
@@ -23,8 +23,8 @@ Regenerate the bundle after training:
 .venv/bin/python web/export_weights.py
 ```
 
-It reads `examples/saved/mnist_rat_cond_cfg_h32_10k/final.pt` by default and
-writes `web/static/weights.json`. Override with `--checkpoint`.
+It reads `examples/saved/mnist_rat_text_h32_10k/final.pt` by default and writes
+`web/static/weights.json`. Override with `--checkpoint`.
 
 ## Files
 
@@ -53,12 +53,13 @@ The toy is plain HTML/CSS/JS; the only requirement is that `weights.json` and
 4. No SQLAlchemy, auth or database changes.
 
 The browser model is level 1 only. The export script refuses non-level-1
-checkpoints. The weights are the 10k CFG model: 261k params, 4 layers, 32 heads.
-The digit is a 10-channel one-hot plane and guidance is 5 by default; both are
-inside the JS engine.
+checkpoints, and it packs either the older channel model (`wink-js-v1`) or the
+new text-prefix model (`wink-js-v2`). The shipped weights are the 10k text-prefix
+model: 240,897 params, 4 layers, 32 heads. A digit button selects token `digit+1`;
+token 0 is the CFG null prompt. Guidance defaults to 5.
 
 ## Future
 
 This is deliberately a single-file inference engine, not a framework. A future
-version can add a text-to-class prompt parser ("seven" → 7), colour strokes, or
-more checkpoints; the RAT math and weight format stay the same.
+version can add a free-text prompt parser, colour strokes, or more checkpoints;
+the RAT math stays the same.

@@ -22,17 +22,22 @@
 
   class WinkModel {
     constructor(bundle) {
-      if (bundle.format !== "wink-js-v1") throw new Error("bad weight bundle");
+      if (bundle.format !== "wink-js-v1" && bundle.format !== "wink-js-v2") {
+        throw new Error("bad weight bundle");
+      }
       this.b = bundle;
       this.cfg = bundle.config;
       this.d = bundle.diffusion;
       this.n = this.cfg.n_embd;
       this.h = this.cfg.n_head;
       this.hs = this.n / this.h;
+      this.textMode = (this.cfg.text_vocab_size || 0) > 0;
+      this.textLen = this.textMode ? this.cfg.text_max_len : 0;
       this.T = (this.cfg.image_size / this.cfg.patch_size) ** 2;
+      this.seqT = this.textLen + this.T;
       this.grid = this.cfg.image_size / this.cfg.patch_size;
       this.patch = this.cfg.patch_size;
-      this.C = this.cfg.in_channels + this.cfg.cond_channels;
+      this.C = this.cfg.in_channels + (this.textMode ? 0 : this.cfg.cond_channels);
       this.patchDim = this.C * this.patch * this.patch;
       this.scale = (2 * this.hs) ** -0.5;
 
@@ -98,6 +103,72 @@
         }
       }
       return [outR, outI];
+    }
+
+    _textEmbed(digit) {
+      const L = this.textLen;
+      const n = this.n;
+      const t = this.b.text;
+      const re = new Float32Array(L * n);
+      const im = new Float32Array(L * n);
+      const id = digit === null || digit === undefined ? 0 : Number(digit) + 1;
+      for (let l = 0; l < L; l++) {
+        for (let c = 0; c < n; c++) {
+          const emb = id * n + c;
+          const pos = l * n + c;
+          let rr = t.embed.re[emb];
+          let ri = t.embed.im[emb];
+          rr += t.type.re[c];
+          ri += t.type.im[c];
+          if (t.pos) {
+            rr += t.pos.re[pos];
+            ri += t.pos.im[pos];
+          }
+          re[l * n + c] = rr;
+          im[l * n + c] = ri;
+        }
+      }
+      return [re, im];
+    }
+
+    _prependText(re, im, digit) {
+      const [tr, ti] = this._textEmbed(digit);
+      const n = this.n;
+      const len = this.seqT * n;
+      const outR = new Float32Array(len);
+      const outI = new Float32Array(len);
+      outR.set(tr, 0);
+      outI.set(ti, 0);
+      outR.set(re, this.textLen * n);
+      outI.set(im, this.textLen * n);
+      return [outR, outI];
+    }
+
+    _rope(re, im, blk) {
+      if (!blk.rope) return;
+      const n = this.n;
+      const nh = this.h;
+      const hs = this.hs;
+      const grid = this.grid;
+      const theta = blk.rope.theta;
+      const axis = blk.rope.axis;
+      for (let t = this.textLen; t < this.seqT; t++) {
+        const pos = (t - this.textLen) / grid | 0;
+        for (let h = 0; h < nh; h++) {
+          for (let s = 0; s < hs; s++) {
+            const idx = t * n + h * hs + s;
+            const phi = theta[h * hs + s] * pos;
+            const av = axis[h * hs + s];
+            const u = av >= 0 ? 1 : -1;
+            const cr = Math.cos(phi);
+            const ci = Math.sin(phi) * u;
+            const xr = re[idx];
+            const xi = im[idx];
+            re[idx] = xr * cr - xi * ci;
+            im[idx] = xr * ci + xi * cr;
+          }
+        }
+      }
     }
 
     _patchEmbed(x, digit) {
@@ -170,13 +241,12 @@
 
     _rotor(re, im, t) {
       const n = this.n;
-      const T = this.T;
       const theta = this.b.theta;
       const axis = this.b.axis;
       let u = axis[0];
       // axis has one component at level 1; normalise defensively.
       u = u >= 0 ? 1 : -1;
-      for (let tok = 0; tok < T; tok++) {
+      for (let tok = this.textLen; tok < this.seqT; tok++) {
         for (let c = 0; c < n; c++) {
           const phi = t * theta[c];
           const cr = Math.cos(phi);
@@ -235,13 +305,15 @@
     }
 
     _rat(re, im, blk) {
-      const T = this.T;
+      const T = this.seqT;
       const n = this.n;
       const nh = this.h;
       const hs = this.hs;
       const q = this._linear(re, im, blk.q);
       const k = this._linear(re, im, blk.k);
       const v = this._linear(re, im, blk.v);
+      this._rope(q[0], q[1], blk);
+      this._rope(k[0], k[1], blk);
 
       const kvR = new Float32Array(T * nh * hs * hs);
       const kvI = new Float32Array(T * nh * hs * hs);
@@ -327,7 +399,11 @@
 
     forward(x, t, digit) {
       let [re, im] = this._patchEmbed(x, digit);
-      this._addPos(re, im);
+      if (this.textMode) {
+        [re, im] = this._prependText(re, im, digit);
+      } else {
+        this._addPos(re, im);
+      }
       this._rotor(re, im, t);
       for (const blk of this.b.blocks) {
         [re, im] = this._block(re, im, blk);
@@ -337,10 +413,11 @@
       const w = this.b.head;
       const out = new Float32Array(this.T * this.patch * this.patch);
       for (let tok = 0; tok < this.T; tok++) {
+        const src = (this.textLen + tok) * n;
         const feat = new Float32Array(n * 2);
         for (let c = 0; c < n; c++) {
-          feat[c * 2] = re[tok * n + c];
-          feat[c * 2 + 1] = im[tok * n + c];
+          feat[c * 2] = re[src + c];
+          feat[c * 2 + 1] = im[src + c];
         }
         for (let o = 0; o < this.patch * this.patch; o++) {
           let s = 0;
