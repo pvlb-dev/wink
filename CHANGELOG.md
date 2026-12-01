@@ -28,6 +28,9 @@ the first PyPI release under the `wink-diffusion` distribution name.
 - MNIST class-rotor conditioning (ℂ): strongest unguided (69.2% digit accuracy)
   but channel conditioning still wins at high guidance (96.9% vs 93.0%).
   Report: `docs/experiments/2026-12-01-mnist-class-rotor.md`.
+- CIFAR-10 12.5M: RAT row GyRoPE **83.30** FID vs learned table 96.92; Hyper
+  2D GyRoPE 101.26. Report:
+  `docs/experiments/2026-12-01-cifar10-w384-6l-rowrope.md`.
 
 ## [0.1.1] - 2026-11-26
 

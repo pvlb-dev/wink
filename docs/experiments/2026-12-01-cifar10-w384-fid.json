@@ -1,0 +1,12 @@
+{
+  "protocol": {
+    "dataset": "cifar10",
+    "steps": 20000,
+    "batch": 128,
+    "samples": 10000,
+    "params": 12529153
+  },
+  "rat_learned_table_seed1": 96.91583044786921,
+  "rat_rowrope_seed2": 83.2963,
+  "hyper_rope2d_seed1": 101.2610
+}

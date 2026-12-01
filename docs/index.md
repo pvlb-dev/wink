@@ -54,6 +54,8 @@ length.
   — RAT seed repeat and level 2: 1.09M FID **138.15**.
 - [`experiments/2026-12-01-mnist-class-rotor.md`](experiments/2026-12-01-mnist-class-rotor.md)
   — class rotor vs additive vs channel for CFG: channel wins guided, rotor wins unguided.
+- [`experiments/2026-12-01-cifar10-w384-6l-rowrope.md`](experiments/2026-12-01-cifar10-w384-6l-rowrope.md)
+  — 12.5M CIFAR: RAT row GyRoPE **83.30** FID, Hyper 2D GyRoPE 101.26.
 
 ## Evidence so far
 

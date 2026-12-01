@@ -38,7 +38,7 @@ trainer:
   weight_decay: 0.01
   seed: 2
   gamma_max: 1.0
-  checkpoint_dir: examples/saved/cifar10_rat_w384_6l_20k_seed2
+  checkpoint_dir: examples/saved/cifar10_rat_w384_6l_20k_rowrope
   save_interval: 1000
   sample_interval: 2000
   sample_count: 16
@@ -53,7 +53,7 @@ data:
 
 mlflow:
   experiment: ""
-  run_name: cifar10-rat-w384-6l-rowrope-seed2-x0-t200-ema-20k
+  run_name: cifar10-rat-w384-6l-rowrope-x0-t200-ema-20k
   tags:
     dataset: cifar10
     arch: rat

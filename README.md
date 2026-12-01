@@ -187,7 +187,9 @@ Quality saturates around 8–32 heads; speed keeps improving. Full tables:
 | RAT width 96, row GyRoPE, level 2, 10k | 0.0315 | 138.15 |
 | RAT width 256, 4L, 10k | **0.0312** | **134.99** |
 | RAT width 288, 4L, 10k | 0.0313 | 138.02 |
-| RAT width 384, 6L, 20k | **0.0306** | **96.92** |
+| RAT width 384, 6L, 20k, learned table | 0.0306 | 96.92 |
+| **RAT width 384, 6L, 20k, row GyRoPE** | **0.0302** | **83.30** |
+| Hyper width 384, 6L, 20k, 2D GyRoPE | 0.0320 | 101.26 |
 | quaternion level 2, 10k | 0.0342 | 170.04 |
 
 The honest story: RAT wins at 49 tokens; CIFAR is texture-level, not object-level.
@@ -196,8 +198,9 @@ sequential 2D GyRoPE reaches **134.74** FID vs RAT row-GyRoPE **144.48–148.52*
 so Hyper is ahead at matched size; level 2 is a tie for Hyper (134.62) and an
 improvement for RAT (138.15). More steps can lower val while hurting FID; width
 helps through 256 (FID 149.60 to 134.99 at 7× params), the 288-only point was a
-local dip, and depth + 20k at 12.54M moved FID to **96.92**. RAT still holds the
-best absolute FID, by scale. Reports:
+local dip, depth + 20k at 12.54M moved FID to 96.92, and the vertical row GyRoPE
+at the same scale reached **83.30**. Hyper's 2D rotor at 12.5M reached 101.26;
+RAT wins at scale, Hyper wins at matched 4L×96. Reports:
 [`2026-11-19-cifar10-10k.md`](docs/experiments/2026-11-19-cifar10-10k.md),
 [`2026-11-20-cifar10-rat-chunked.md`](docs/experiments/2026-11-20-cifar10-rat-chunked.md),
 [`2026-11-20-cifar10-head-sweep.md`](docs/experiments/2026-11-20-cifar10-head-sweep.md),
@@ -208,7 +211,8 @@ best absolute FID, by scale. Reports:
 [`2026-11-29-cifar10-w288.md`](docs/experiments/2026-11-29-cifar10-w288.md),
 [`2026-11-30-cifar10-w384-6l-20k.md`](docs/experiments/2026-11-30-cifar10-w384-6l-20k.md),
 [`2026-12-01-hyper-position.md`](docs/experiments/2026-12-01-hyper-position.md),
-[`2026-12-01-rat-seed-level.md`](docs/experiments/2026-12-01-rat-seed-level.md).
+[`2026-12-01-rat-seed-level.md`](docs/experiments/2026-12-01-rat-seed-level.md),
+[`2026-12-01-cifar10-w384-6l-rowrope.md`](docs/experiments/2026-12-01-cifar10-w384-6l-rowrope.md).
 
 ### 0.1 — promptable MNIST
 
