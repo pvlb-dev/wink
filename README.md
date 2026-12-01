@@ -225,11 +225,12 @@ Prompted 0–9 grid:
 [`prompted_digits_10k_preview.png`](docs/assets/mnist/prompted_digits_10k_preview.png).
 Details: [`2026-11-21-mnist-promptable.md`](docs/experiments/2026-11-21-mnist-promptable.md).
 
-Class conditioning comparison at 10k (classifier accuracy on 64 samples/class):
-channel + CFG **96.9%** at guidance 5; additive + CFG **94.4%**; class rotor
-**69.2%** unguided and **93.0%** at its best guidance. The rotor is the strongest
-unguided conditioner, but the channel plane wins at high guidance in ℂ. Report:
-[`2026-12-01-mnist-class-rotor.md`](docs/experiments/2026-12-01-mnist-class-rotor.md).
+Conditioning comparison at 10k (classifier accuracy on 64 samples/class):
+channel + CFG **96.9%** at guidance 5; additive **94.4%**; class rotor **93.0%**
+at its best guidance; **joint text prefix 100%**. A single learned text token
+prepended to the patch sequence beats the class vector and the channel plane.
+Reports: [`2026-12-01-mnist-class-rotor.md`](docs/experiments/2026-12-01-mnist-class-rotor.md),
+[`2026-12-01-mnist-text-prefix.md`](docs/experiments/2026-12-01-mnist-text-prefix.md).
 
 ### What did not work (yet)
 

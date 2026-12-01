@@ -44,6 +44,7 @@ class HyperImageAttention(nn.Module):
         self.out_dropout = HyperDropout(config.dropout)
 
         self.grid_size = config.image_size // config.patch_size
+        self.image_start = 0
         self.row_rope = (
             PositionGyRoPE(self.head_size, self.n_head, level=self.level)
             if config.pos_embed == "rope2d"
@@ -66,15 +67,30 @@ class HyperImageAttention(nn.Module):
         v = v.view(b, t, self.n_head, self.head_size, hd).transpose(1, 2)
 
         if self.row_rope is not None:
-            if t % self.grid_size != 0:
+            image_t = t - self.image_start
+            if image_t % self.grid_size != 0:
                 raise ValueError(
-                    "rope2d needs a grid width that divides the token count; "
-                    f"got grid={self.grid_size}, T={t}"
+                    "rope2d needs a grid width that divides the image token count; "
+                    f"got grid={self.grid_size}, image_t={image_t}"
                 )
-            rows = torch.arange(t, device=x.device) // self.grid_size
-            cols = torch.arange(t, device=x.device) % self.grid_size
-            q = self.col_rope(self.row_rope(q, rows), cols)
-            k = self.col_rope(self.row_rope(k, rows), cols)
+            rows = torch.arange(image_t, device=x.device) // self.grid_size
+            cols = torch.arange(image_t, device=x.device) % self.grid_size
+            if self.image_start:
+                q_img = q[:, :, self.image_start :]
+                k_img = k[:, :, self.image_start :]
+                q = torch.cat(
+                    [q[:, :, : self.image_start],
+                     self.col_rope(self.row_rope(q_img, rows), cols)],
+                    dim=2,
+                )
+                k = torch.cat(
+                    [k[:, :, : self.image_start],
+                     self.col_rope(self.row_rope(k_img, rows), cols)],
+                    dim=2,
+                )
+            else:
+                q = self.col_rope(self.row_rope(q, rows), cols)
+                k = self.col_rope(self.row_rope(k, rows), cols)
 
         q_flat = q.flatten(start_dim=-2)
         k_flat = k.flatten(start_dim=-2)

@@ -1,0 +1,13 @@
+{
+  "protocol": {
+    "dataset": "mnist",
+    "steps": 10000,
+    "params": 240897,
+    "samples_per_class": 64,
+    "classifier_test_accuracy": 0.9836
+  },
+  "channel": {"1.0": 0.58125, "5.0": 0.965625},
+  "additive": {"1.0": 0.553125, "5.0": 0.94375},
+  "rotor_c": {"1.0": 0.6921875, "5.0": 0.928125},
+  "text_prefix": {"1.0": 0.7609375, "5.0": 1.0}
+}

@@ -134,11 +134,21 @@ class Trainer:
             batch = [dataset[int(i)] for i in indices]
             x0 = torch.stack([item[0] for item in batch])
             labels = torch.stack([item[1] for item in batch])
-        y = labels if self.model.config.num_classes > 0 else None
+        if self.model.config.text_vocab_size > 0:
+            # Text-prefix mode: numeric dataset labels index the learned prompt
+            # table from 1; token 0 is the learned null prompt.
+            y = labels + 1
+            null_id = 0
+        elif self.model.config.num_classes > 0:
+            y = labels
+            null_id = -1
+        else:
+            y = None
+            null_id = -1
         if y is not None and train and self.config.class_dropout > 0:
             drop = torch.rand(y.shape, generator=self._train_gen) < self.config.class_dropout
             y = y.clone()
-            y[drop] = -1
+            y[drop] = null_id
         return x0.to(self.device), (y.to(self.device) if y is not None else None)
 
     def get_batch(self, split: str):
@@ -264,6 +274,13 @@ class Trainer:
         if config.num_classes > 0:
             y = (
                 torch.arange(count, device=self.device) % config.num_classes
+            ).long()
+        elif config.text_vocab_size > 1:
+            # Token 0 is null; cycle the learned prompts for the grid.
+            y = (
+                torch.arange(count, device=self.device)
+                % (config.text_vocab_size - 1)
+                + 1
             ).long()
         sample_model = self.ema_model if self.ema_model is not None else self.model
         sample_model.eval()

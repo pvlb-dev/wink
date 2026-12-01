@@ -133,3 +133,36 @@ def test_class_rotor_null_is_identity_and_class_changes_output():
         class0 = model(x, torch.tensor([3]), torch.tensor([0]))
     assert torch.allclose(null, uncond, atol=1e-6)
     assert not torch.allclose(null, class0)
+
+
+def test_text_prefix_forward_backward_and_null():
+    x = torch.randn(2, 1, 8, 8)
+    cfg = _cfg(
+        num_classes=0,
+        text_vocab_size=11,
+        text_max_len=1,
+        pos_embed="row_rope",
+    )
+    model = build_model("rat", cfg)
+    ids = torch.tensor([1, 2])
+    out = model(x, torch.tensor([3, 4]), ids)
+    assert out.shape == x.shape
+    out.square().mean().backward()
+    with torch.no_grad():
+        changed = model(x, torch.tensor([3, 4]), torch.tensor([5, 6]))
+        null = model(x, torch.tensor([3, 4]), None)
+    assert not torch.allclose(out, changed)
+    assert torch.isfinite(null).all()
+
+
+def test_text_prefix_hyper_rope2d():
+    x = torch.randn(2, 1, 8, 8)
+    cfg = _cfg(
+        num_classes=0,
+        text_vocab_size=11,
+        text_max_len=1,
+        pos_embed="rope2d",
+    )
+    model = build_model("hyper", cfg)
+    out = model(x, torch.tensor([3, 4]), torch.tensor([1, 2]))
+    assert out.shape == x.shape
