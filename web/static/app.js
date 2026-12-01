@@ -17,7 +17,7 @@ worker.onmessage = (event) => {
   const msg = event.data;
   if (msg.type === "ready") {
     ready = true;
-    statusEl.textContent = "model ready — 261k params, fully in your browser";
+    statusEl.textContent = "model ready — 241k params, text-prefix RAT, fully in your browser";
     setBusy(false);
     generate();
   } else if (msg.type === "sample") {

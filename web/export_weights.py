@@ -18,7 +18,7 @@ from wink.models import load_checkpoint
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_CKPT = os.path.join(
-    HERE, "..", "examples", "saved", "mnist_rat_cond_cfg_h32_10k", "final.pt"
+    HERE, "..", "examples", "saved", "mnist_rat_text_h32_10k", "final.pt"
 )
 
 
@@ -40,10 +40,11 @@ def main() -> None:
     sd = model.state_dict()
     if cfg.level != 1:
         raise SystemExit(f"JS engine supports level 1 only; checkpoint is {cfg.level}")
+    text_mode = cfg.text_vocab_size > 0
 
     def block(i: int) -> dict:
         p = f"blocks.{i}"
-        return {
+        out = {
             "ln1": flat(sd[f"{p}.ln1.weight"]),
             "ln2": flat(sd[f"{p}.ln2.weight"]),
             "q": {
@@ -76,9 +77,15 @@ def main() -> None:
                 "b": cplx(sd[f"{p}.sail.w3.linear.bias"]),
             },
         }
+        if text_mode:
+            out["rope"] = {
+                "theta": flat(sd[f"{p}.sa.row_rope.theta"]),
+                "axis": flat(sd[f"{p}.sa.row_rope.axis_params"]),
+            }
+        return out
 
     bundle = {
-        "format": "wink-js-v1",
+        "format": "wink-js-v2",
         "arch": arch,
         "config": {
             "level": cfg.level,
@@ -90,6 +97,9 @@ def main() -> None:
             "n_head": cfg.n_head,
             "n_embd": cfg.n_embd,
             "n_layer": cfg.n_layer,
+            "text_vocab_size": cfg.text_vocab_size,
+            "text_max_len": cfg.text_max_len,
+            "pos_embed": cfg.pos_embed,
         },
         "diffusion": {
             "timesteps": 200,
@@ -103,14 +113,22 @@ def main() -> None:
             "w": flat(sd["patch_embed.proj.weight"]),
             "b": flat(sd["patch_embed.proj.bias"]),
         },
-        "pos_row": cplx(sd["pos_embed.row"]),
-        "pos_col": cplx(sd["pos_embed.col"]),
         "theta": flat(sd["time_rotor.theta"]),
         "axis": flat(sd["time_rotor.axis_params"]),
         "blocks": [block(i) for i in range(cfg.n_layer)],
         "ln_f": flat(sd["ln_f.weight"]),
         "head": flat(sd["head.lin.weight"]),
     }
+    if text_mode:
+        bundle["text"] = {
+            "embed": cplx(sd["text_embed.embed"]),
+            "type": cplx(sd["text_embed.text_type"]),
+        }
+        if cfg.text_max_len > 1:
+            bundle["text"]["pos"] = cplx(sd["text_embed.pos"])
+    else:
+        bundle["pos_row"] = cplx(sd["pos_embed.row"])
+        bundle["pos_col"] = cplx(sd["pos_embed.col"])
     with open(args.out, "w") as f:
         json.dump(bundle, f, separators=(",", ":"))
     print(f"wrote {args.out} ({os.path.getsize(args.out) / 1e6:.1f} MB)")
