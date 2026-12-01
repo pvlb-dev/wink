@@ -1,0 +1,62 @@
+# CIFAR-10 scaling run: 6 layers, width 384, RAT-96 (head size 4).
+# 12.54M params, 64 patch tokens. 20k constant-LR steps at batch 128.
+# This is a depth+width step, not a clean width-only comparison: head size is 4
+# to keep the head count at 96 instead of 192.
+device: auto
+seed: 1337
+
+model:
+  arch: hyper
+  level: 1
+  image_size: 32
+  in_channels: 3
+  patch_size: 4
+  n_head: 96
+  n_embd: 384
+  n_layer: 6
+  dropout: 0.0
+  num_classes: 10
+  time_conditioning: rotor
+  pos_embed: rope2d
+
+diffusion:
+  timesteps: 200
+  schedule: linear
+  prediction: x0
+  beta_start: 0.0001
+  beta_end: 0.02
+  sampler: ddim
+  sampler_steps: 50
+  eta: 0.0
+
+trainer:
+  batch_size: 128
+  max_iters: 20000
+  eval_interval: 1000
+  eval_iters: 20
+  learning_rate: 0.0005
+  weight_decay: 0.01
+  seed: 1337
+  gamma_max: 1.0
+  checkpoint_dir: examples/saved/cifar10_hyper_w384_6l_20k
+  save_interval: 1000
+  sample_interval: 2000
+  sample_count: 16
+  torch_threads: 4
+  ema_decay: 0.999
+  lr_schedule: constant
+
+data:
+  name: cifar10
+  root: examples/data
+  download: true
+
+mlflow:
+  experiment: ""
+  run_name: cifar10-hyper-w384-6l-rope2d-x0-t200-ema-20k
+  tags:
+    dataset: cifar10
+    arch: hyper
+    level: 1
+    width: 384
+    layers: 6
