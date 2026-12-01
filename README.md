@@ -228,9 +228,11 @@ Details: [`2026-11-21-mnist-promptable.md`](docs/experiments/2026-11-21-mnist-pr
 Conditioning comparison at 10k (classifier accuracy on 64 samples/class):
 channel + CFG **96.9%** at guidance 5; additive **94.4%**; class rotor **93.0%**
 at its best guidance; **joint text prefix 100%**. A single learned text token
-prepended to the patch sequence beats the class vector and the channel plane.
-Reports: [`2026-12-01-mnist-class-rotor.md`](docs/experiments/2026-12-01-mnist-class-rotor.md),
-[`2026-12-01-mnist-text-prefix.md`](docs/experiments/2026-12-01-mnist-text-prefix.md).
+prepended to the patch sequence reaches 100%; five character tokens improve the
+unguided accuracy from 76.1% to 87.8%. Reports:
+[`2026-12-01-mnist-class-rotor.md`](docs/experiments/2026-12-01-mnist-class-rotor.md),
+[`2026-12-01-mnist-text-prefix.md`](docs/experiments/2026-12-01-mnist-text-prefix.md),
+[`2026-12-01-mnist-multi-token.md`](docs/experiments/2026-12-01-mnist-multi-token.md).
 
 ### What did not work (yet)
 

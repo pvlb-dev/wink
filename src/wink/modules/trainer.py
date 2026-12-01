@@ -135,9 +135,15 @@ class Trainer:
             x0 = torch.stack([item[0] for item in batch])
             labels = torch.stack([item[1] for item in batch])
         if self.model.config.text_vocab_size > 0:
-            # Text-prefix mode: numeric dataset labels index the learned prompt
-            # table from 1; token 0 is the learned null prompt.
-            y = labels + 1
+            # Text-prefix mode. If a prompt table is present, numeric dataset
+            # labels index it directly; otherwise labels map to ids 1..N.
+            if self.model.config.text_prompts:
+                table = torch.tensor(
+                    self.model.config.text_prompts, dtype=torch.long
+                )
+                y = table[labels]
+            else:
+                y = labels + 1
             null_id = 0
         elif self.model.config.num_classes > 0:
             y = labels
@@ -277,11 +283,15 @@ class Trainer:
             ).long()
         elif config.text_vocab_size > 1:
             # Token 0 is null; cycle the learned prompts for the grid.
-            y = (
-                torch.arange(count, device=self.device)
-                % (config.text_vocab_size - 1)
-                + 1
-            ).long()
+            ids = torch.arange(count, device=self.device) % (
+                len(config.text_prompts) if config.text_prompts
+                else config.text_vocab_size - 1
+            )
+            if config.text_prompts:
+                table = torch.tensor(config.text_prompts, dtype=torch.long)
+                y = table[ids]
+            else:
+                y = (ids + 1).long()
         sample_model = self.ema_model if self.ema_model is not None else self.model
         sample_model.eval()
         images = self.diffusion.sample(

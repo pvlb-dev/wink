@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 
 import torch
 import torch.nn as nn
@@ -44,6 +44,9 @@ class ImageModelConfig:
     # prefix, not a tokenizer; the text model produces the ids.
     text_vocab_size: int = 0
     text_max_len: int = 0
+    # Optional per-dataset prompt ids, e.g. a character-level tokenization of
+    # zero..nine. Each row must be exactly text_max_len long; token 0 is null.
+    text_prompts: list[list[int]] = field(default_factory=list)
     # "additive" adds a learned class code to every patch token; "channel"
     # appends a one-hot class plane; "rotor" multiplies every token by a
     # per-class hypercomplex rotor (null class = identity).
@@ -103,6 +106,18 @@ class ImageModelConfig:
                 "text prefix and class conditioning are separate modes; "
                 "set num_classes=0 when text_vocab_size > 0"
             )
+        if self.text_prompts:
+            if self.text_vocab_size <= 0 or self.text_max_len <= 0:
+                raise ValueError("text_prompts requires a text prefix config")
+            if not self.text_prompts:
+                raise ValueError("text_prompts must not be empty")
+            for row in self.text_prompts:
+                if len(row) != self.text_max_len:
+                    raise ValueError(
+                        "every text_prompts row must have text_max_len entries"
+                    )
+                if any(not 0 <= int(tok) < self.text_vocab_size for tok in row):
+                    raise ValueError("text_prompts token id out of range")
         if self.cond_channels < 0:
             raise ValueError(
                 f"cond_channels must be >= 0, got {self.cond_channels}"
@@ -271,10 +286,21 @@ class TextPrefixEmbedding(nn.Module):
         else:
             ids = ids.long()
             if ids.ndim == 1:
-                ids = ids.unsqueeze(1)
+                if self.max_len == 1 and ids.shape[0] == batch:
+                    ids = ids.unsqueeze(1)
+                elif ids.shape[0] == self.max_len:
+                    # One prompt shared by the whole sampling batch.
+                    ids = ids.unsqueeze(0).expand(batch, -1)
+                else:
+                    raise ValueError(
+                        f"text ids must be [B, {self.max_len}], [B] for "
+                        f"max_len=1, or [{self.max_len}] for a shared prompt; "
+                        f"got {tuple(ids.shape)}"
+                    )
             if ids.ndim != 2 or ids.shape[0] != batch or ids.shape[1] != self.max_len:
                 raise ValueError(
-                    f"text ids must be [B, {self.max_len}] or [B], got {tuple(ids.shape)}"
+                    f"text ids must be [B, {self.max_len}], [B] for max_len=1, "
+                    f"or [{self.max_len}] for a shared prompt; got {tuple(ids.shape)}"
                 )
             if ids.min().item() < 0 or ids.max().item() >= self.vocab_size:
                 raise ValueError(

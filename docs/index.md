@@ -58,6 +58,8 @@ length.
   — 12.5M CIFAR: RAT row GyRoPE **83.30** FID, Hyper 2D GyRoPE 101.26.
 - [`experiments/2026-12-01-mnist-text-prefix.md`](experiments/2026-12-01-mnist-text-prefix.md)
   — joint text prefix, one learned token: **100%** prompted accuracy at g=5.
+- [`experiments/2026-12-01-mnist-multi-token.md`](experiments/2026-12-01-mnist-multi-token.md)
+  — five character tokens: **87.8%** unguided, 100% at g=5.
 
 ## Evidence so far
 

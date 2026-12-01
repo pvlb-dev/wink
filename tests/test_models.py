@@ -166,3 +166,19 @@ def test_text_prefix_hyper_rope2d():
     model = build_model("hyper", cfg)
     out = model(x, torch.tensor([3, 4]), torch.tensor([1, 2]))
     assert out.shape == x.shape
+
+
+def test_text_prefix_multi_token_with_positions():
+    x = torch.randn(2, 1, 8, 8)
+    cfg = _cfg(
+        num_classes=0,
+        text_vocab_size=27,
+        text_max_len=5,
+        text_prompts=[[26, 5, 18, 15, 0], [15, 14, 5, 0, 0]],
+        pos_embed="row_rope",
+    )
+    model = build_model("rat", cfg)
+    ids = torch.tensor([[26, 5, 18, 15, 0], [15, 14, 5, 0, 0]])
+    out = model(x, torch.tensor([3, 4]), ids)
+    assert out.shape == x.shape
+    out.square().mean().backward()
