@@ -52,6 +52,8 @@ length.
   — Hyper sequential 2D GyRoPE **134.74** vs table 138.05 vs no position 266.99.
 - [`experiments/2026-12-01-rat-seed-level.md`](experiments/2026-12-01-rat-seed-level.md)
   — RAT seed repeat and level 2: 1.09M FID **138.15**.
+- [`experiments/2026-12-01-mnist-class-rotor.md`](experiments/2026-12-01-mnist-class-rotor.md)
+  — class rotor vs additive vs channel for CFG: channel wins guided, rotor wins unguided.
 
 ## Evidence so far
 

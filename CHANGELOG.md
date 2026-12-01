@@ -25,6 +25,9 @@ the first PyPI release under the `wink-diffusion` distribution name.
   `docs/experiments/2026-12-01-hyper-position.md`.
 - RAT row GyRoPE level 2 reaches **138.15** FID at 1.09M; seed repeat confirms
   the row rotor. Report: `docs/experiments/2026-12-01-rat-seed-level.md`.
+- MNIST class-rotor conditioning (ℂ): strongest unguided (69.2% digit accuracy)
+  but channel conditioning still wins at high guidance (96.9% vs 93.0%).
+  Report: `docs/experiments/2026-12-01-mnist-class-rotor.md`.
 
 ## [0.1.1] - 2026-11-26
 

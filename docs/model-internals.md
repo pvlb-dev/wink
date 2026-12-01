@@ -54,8 +54,20 @@ projects back to `C*p*p`. `Unpatchify` uses `F.fold`; the round trip is exact.
   the same rotors is **134.62**. Report:
   [`2026-12-01-hyper-position.md`](experiments/2026-12-01-hyper-position.md).
 - `ClassEmbedding` is a learned `[num_classes, n_embd, hyper_dim]` complex table
-  added to every token. `num_classes=0` is unconditional. No label dropout and
-  no classifier-free guidance in v0.
+  added to every token (`class_conditioning: additive`). The additive path masks
+  null labels, so class dropout and CFG are supported.
+- `class_conditioning: channel` concatenates a one-hot class plane to the image;
+  null labels give an all-zero plane. This is the path used by the promptable
+  MNIST demo and CFG.
+- `class_conditioning: rotor` multiplies every token by a per-class rotor with a
+  shared unit axis (`ClassRotorEmbedding`); null class is the identity. At 10k
+  MNIST: channel **96.9%**, additive **94.4%**, rotor **69.2% unguided / 93.0%
+  best guided** (classifier accuracy, 64 samples/class). In ℂ the rotor is a
+  global phase and is the strongest unguided conditioner but loses at high
+  guidance. Report:
+  [`2026-12-01-mnist-class-rotor.md`](experiments/2026-12-01-mnist-class-rotor.md).
+- `class_dropout` replaces labels with `-1`; `GaussianDiffusion.sample` uses
+  guidance `pred_null + g * (pred_cond - pred_null)`.
 
 ## Time rotor
 
