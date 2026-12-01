@@ -111,3 +111,25 @@ def test_channel_conditioning_null_label():
         out = model(x, torch.tensor([0, 0]), None)
     assert out.shape == x.shape
     assert torch.isfinite(out).all()
+
+
+def test_additive_class_null_matches_unconditional():
+    x = torch.randn(1, 1, 8, 8)
+    cfg = _cfg(num_classes=3, class_conditioning="additive")
+    model = build_model("rat", cfg).eval()
+    with torch.no_grad():
+        a = model(x, torch.tensor([3]), torch.tensor([-1]))
+        b = model(x, torch.tensor([3]), None)
+    assert torch.allclose(a, b, atol=1e-6)
+
+
+def test_class_rotor_null_is_identity_and_class_changes_output():
+    x = torch.randn(1, 1, 8, 8)
+    cfg = _cfg(num_classes=3, class_conditioning="rotor")
+    model = build_model("rat", cfg).eval()
+    with torch.no_grad():
+        null = model(x, torch.tensor([3]), torch.tensor([-1]))
+        uncond = model(x, torch.tensor([3]), None)
+        class0 = model(x, torch.tensor([3]), torch.tensor([0]))
+    assert torch.allclose(null, uncond, atol=1e-6)
+    assert not torch.allclose(null, class0)

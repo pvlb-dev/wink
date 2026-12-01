@@ -16,7 +16,11 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from tardits.modules import HyperRMSNorm
-from wink.modules.diffusion import AdditiveTimeEmbedding, TimeRotorEmbedding
+from wink.modules.diffusion import (
+    AdditiveTimeEmbedding,
+    ClassRotorEmbedding,
+    TimeRotorEmbedding,
+)
 from wink.modules.patchify import (
     FactorizedPositionEmbedding,
     Patchify,
@@ -36,8 +40,8 @@ class ImageModelConfig:
     dropout: float = 0.0
     num_classes: int = 0
     # "additive" adds a learned class code to every patch token; "channel"
-    # appends a one-hot class plane to the input image (strongest, no learned
-    # code, and the right fit for classifier-free guidance).
+    # appends a one-hot class plane; "rotor" multiplies every token by a
+    # per-class hypercomplex rotor (null class = identity).
     class_conditioning: str = "additive"
     # Extra input channels used by "channel" conditioning; set equal to
     # num_classes for a one-hot plane.
@@ -90,10 +94,10 @@ class ImageModelConfig:
             raise ValueError("cond_channels > 0 requires num_classes > 0")
         if self.class_conditioning == "channel" and self.cond_channels == 0:
             raise ValueError("class_conditioning='channel' requires cond_channels > 0")
-        if self.class_conditioning not in {"additive", "channel"}:
+        if self.class_conditioning not in {"additive", "channel", "rotor"}:
             raise ValueError(
                 f"unknown class_conditioning {self.class_conditioning!r}; "
-                "expected 'additive' or 'channel'"
+                "expected 'additive', 'channel' or 'rotor'"
             )
         if self.time_conditioning not in {
             "rotor",
@@ -238,7 +242,12 @@ class ImageTransformerBase(nn.Module):
         self.cond_channels = config.cond_channels
         self.class_embed = (
             ClassEmbedding(config.num_classes, config.n_embd, config.level)
-            if config.num_classes > 0 and config.class_conditioning != "channel"
+            if config.num_classes > 0 and config.class_conditioning == "additive"
+            else None
+        )
+        self.class_rotor = (
+            ClassRotorEmbedding(config.num_classes, config.n_embd, config.level)
+            if config.num_classes > 0 and config.class_conditioning == "rotor"
             else None
         )
         self.time_rotor = (
@@ -292,8 +301,14 @@ class ImageTransformerBase(nn.Module):
         h = self.patch_embed(self.patchify(x))
         if self.pos_embed is not None:
             h = h + self.pos_embed().unsqueeze(0)
-        if self.class_embed is not None:
-            h = h + self.class_embed(y)
+        if self.class_embed is not None and y is not None:
+            valid = y >= 0
+            if valid.any():
+                code = self.class_embed(y.clamp(min=0))
+                mask = valid.view(-1, 1, 1, 1).to(code.dtype)
+                h = h + code * mask
+        if self.class_rotor is not None:
+            h = self.class_rotor(h, y)
         if self.time_rotor is not None:
             h = self.time_rotor(h, timesteps)
         if self.time_additive is not None:

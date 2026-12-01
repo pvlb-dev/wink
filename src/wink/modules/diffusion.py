@@ -274,6 +274,69 @@ class AdditiveTimeEmbedding(nn.Module):
         return torch.view_as_complex(pairs.contiguous()).unsqueeze(1)
 
 
+class ClassRotorEmbedding(nn.Module):
+    """Class conditioning as a hypercomplex rotor.
+
+    One learned phase per ``(class, channel)``, shared unit axis, null class
+    ``-1`` (or ``y=None``) is the identity. This is the same rotor geometry as
+    the time rotor, but the phase table is indexed by class instead of t, so
+    classes are not treated as an ordinal quantity.
+    """
+
+    def __init__(self, num_classes: int, n_embd: int, level: int = 1):
+        super().__init__()
+        if num_classes < 1:
+            raise ValueError("num_classes must be >= 1")
+        if level < 1:
+            raise ValueError(f"level must be >= 1, got {level}")
+        self.num_classes = int(num_classes)
+        self.n_embd = int(n_embd)
+        self.level = int(level)
+        self.hyper_dim = 2 ** (level - 1)
+        self.real_imag_dim = (2**level) - 1
+        self.theta = nn.Parameter(torch.empty(num_classes, n_embd))
+        self.axis_params = nn.Parameter(torch.empty(1, self.real_imag_dim))
+        self._reset_parameters()
+
+    def _reset_parameters(self) -> None:
+        with torch.no_grad():
+            self.theta.uniform_(-2.0 * math.pi, 2.0 * math.pi)
+            axis = torch.randn(1, self.real_imag_dim)
+            axis_norm = torch.linalg.vector_norm(
+                axis, ord=2, dim=-1, keepdim=True
+            )
+            self.axis_params.copy_(axis / (axis_norm + EPS))
+
+    def _rotor(self, y: torch.Tensor) -> torch.Tensor:
+        valid = y >= 0
+        idx = y.clamp(min=0).long()
+        phi = self.theta[idx]  # [B, C]
+        phi = torch.where(valid[:, None], phi, torch.zeros_like(phi))
+        r_phi = phi.unsqueeze(1).unsqueeze(-1)  # [B,1,C,1]
+        cos_p = torch.cos(r_phi)
+        sin_p = torch.sin(r_phi)
+        u = self.axis_params / (
+            torch.linalg.vector_norm(
+                self.axis_params, ord=2, dim=-1, keepdim=True
+            )
+            + EPS
+        )
+        imag_part = sin_p * u.unsqueeze(0).unsqueeze(0)
+        real_components = torch.cat([cos_p, imag_part], dim=-1)
+        r_real = real_components[..., 0::2]
+        r_imag = real_components[..., 1::2]
+        return torch.complex(r_real, r_imag)
+
+    def forward(self, h: torch.Tensor, y: torch.Tensor | None) -> torch.Tensor:
+        if y is None:
+            return h
+        if y.ndim != 1 or y.shape[0] != h.shape[0]:
+            raise ValueError(
+                f"class labels must be [B] matching h; got {tuple(y.shape)}"
+            )
+        return cd_mul(h, self._rotor(y), level=self.level)
+
+
 class TimeRotorEmbedding(nn.Module):
     """Hypercomplex diffusion-step embedding, ported from dagoBERT.
 
