@@ -15,7 +15,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from tardits.modules import HyperRMSNorm
+from tardits.modules import HyperLinear, HyperRMSNorm
 from wink.modules.diffusion import (
     AdditiveTimeEmbedding,
     ClassRotorEmbedding,
@@ -44,6 +44,9 @@ class ImageModelConfig:
     # prefix, not a tokenizer; the text model produces the ids.
     text_vocab_size: int = 0
     text_max_len: int = 0
+    # Optional frozen external text features, shape [text_vocab_size, feature_dim].
+    # They are projected through one HyperLinear into n_embd; token 0 is null.
+    text_features: str = ""
     # Optional per-dataset prompt ids, e.g. a character-level tokenization of
     # zero..nine. Each row must be exactly text_max_len long; token 0 is null.
     text_prompts: list[list[int]] = field(default_factory=list)
@@ -106,6 +109,9 @@ class ImageModelConfig:
                 "text prefix and class conditioning are separate modes; "
                 "set num_classes=0 when text_vocab_size > 0"
             )
+        if self.text_features:
+            if self.text_vocab_size <= 0 or self.text_max_len <= 0:
+                raise ValueError("text_features requires a text prefix config")
         if self.text_prompts:
             if self.text_vocab_size <= 0 or self.text_max_len <= 0:
                 raise ValueError("text_prompts requires a text prefix config")
@@ -249,7 +255,14 @@ class TextPrefixEmbedding(nn.Module):
     the caller supplies ids, and 0 is the null token.
     """
 
-    def __init__(self, vocab_size: int, max_len: int, n_embd: int, level: int):
+    def __init__(
+        self,
+        vocab_size: int,
+        max_len: int,
+        n_embd: int,
+        level: int,
+        feature_path: str = "",
+    ):
         super().__init__()
         if vocab_size < 1 or max_len < 1:
             raise ValueError("vocab_size and max_len must be >= 1")
@@ -257,18 +270,35 @@ class TextPrefixEmbedding(nn.Module):
         self.max_len = int(max_len)
         self.n_embd = int(n_embd)
         self.hyper_dim = 2 ** (level - 1)
-        self.embed = nn.Parameter(
-            torch.empty(vocab_size, n_embd, self.hyper_dim, dtype=torch.complex64)
-        )
+        self.feature_mode = bool(feature_path)
         self.text_type = nn.Parameter(
             torch.empty(n_embd, self.hyper_dim, dtype=torch.complex64)
         )
+        if self.feature_mode:
+            payload = torch.load(feature_path, map_location="cpu", weights_only=False)
+            features = payload["features"].detach().to(torch.complex64)
+            if features.ndim != 2 or features.shape[0] != vocab_size:
+                raise ValueError(
+                    f"text feature table must be [{vocab_size}, dim], "
+                    f"got {tuple(features.shape)}"
+                )
+            self.feature_dim = int(features.shape[1])
+            self.register_buffer("features", features, persistent=False)
+            self.proj = HyperLinear(self.feature_dim, n_embd, level=level)
+            self.embed = None
+        else:
+            self.feature_dim = 0
+            self.embed = nn.Parameter(
+                torch.empty(vocab_size, n_embd, self.hyper_dim, dtype=torch.complex64)
+            )
+            self.proj = None
         self._reset_parameters(level)
 
     def _reset_parameters(self, level: int) -> None:
         with torch.no_grad():
             std = 1.0 / math.sqrt(2.0**level)
-            for param in [self.embed, self.text_type]:
+            params = [self.text_type] if self.feature_mode else [self.embed, self.text_type]
+            for param in params:
                 real = torch.randn_like(param.real) * std
                 imag = torch.randn_like(param.imag) * std
                 param.copy_(torch.complex(real, imag))
@@ -300,7 +330,11 @@ class TextPrefixEmbedding(nn.Module):
                     f"text ids must be in [0, {self.vocab_size}), got "
                     f"[{ids.min().item()}, {ids.max().item()}]"
                 )
-        out = self.embed[ids].unsqueeze(2)  # [B, L, 1, C, hd]
+        if self.feature_mode:
+            # [B, L, feature_dim] -> [B, L, feature_dim, 1] -> HyperLinear
+            out = self.proj(self.features[ids].unsqueeze(-1)).unsqueeze(2)
+        else:
+            out = self.embed[ids].unsqueeze(2)  # [B, L, 1, C, hd]
         out = out + self.text_type.unsqueeze(0).unsqueeze(0).unsqueeze(0)
         return out.squeeze(2)
 
@@ -340,6 +374,7 @@ class ImageTransformerBase(nn.Module):
                 config.text_max_len,
                 config.n_embd,
                 config.level,
+                feature_path=config.text_features,
             )
             if config.text_vocab_size > 0
             else None

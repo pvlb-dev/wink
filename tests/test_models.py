@@ -182,3 +182,19 @@ def test_text_prefix_multi_token_with_positions():
     out = model(x, torch.tensor([3, 4]), ids)
     assert out.shape == x.shape
     out.square().mean().backward()
+
+
+def test_frozen_text_features_adapter():
+    x = torch.randn(1, 1, 8, 8)
+    cfg = _cfg(
+        num_classes=0,
+        text_vocab_size=11,
+        text_max_len=1,
+        pos_embed="row_rope",
+        text_features="docs/experiments/assets/smollm2_75k_mnist_prompts.pt",
+    )
+    model = build_model("rat", cfg)
+    out = model(x, torch.tensor([3]), torch.tensor([2]))
+    assert out.shape == x.shape
+    out.square().mean().backward()
+    assert model.text_embed.proj.linear.weight.grad is not None
