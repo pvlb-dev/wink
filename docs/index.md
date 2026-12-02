@@ -59,7 +59,7 @@ length.
 - [`experiments/2026-12-01-mnist-text-prefix.md`](experiments/2026-12-01-mnist-text-prefix.md)
   — joint text prefix, one learned token: **100%** prompted accuracy at g=5.
 - [`experiments/2026-12-01-mnist-multi-token.md`](experiments/2026-12-01-mnist-multi-token.md)
-  — five character tokens: **87.8%** unguided, 100% at g=5.
+  — five character tokens, no text positions: **81.4%** unguided, 99.1% at g=5.
 
 ## Evidence so far
 
