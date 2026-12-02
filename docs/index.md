@@ -60,6 +60,8 @@ length.
   — joint text prefix, one learned token: **100%** prompted accuracy at g=5.
 - [`experiments/2026-12-01-mnist-multi-token.md`](experiments/2026-12-01-mnist-multi-token.md)
   — five character tokens, no text positions: **81.4%** unguided, 99.1% at g=5.
+- [`experiments/2026-12-02-mnist-rat75k-guidance.md`](experiments/2026-12-02-mnist-rat75k-guidance.md)
+  — frozen RAT-75k latent + adapter: **88.0%** unguided, 100% at g=5.
 
 ## Evidence so far
 
