@@ -73,7 +73,8 @@ projects back to `C*p*p`. `Unpatchify` uses `F.fold`; the round trip is exact.
   modality vector, image tokens keep the row/col rotors, and the time rotor is
   image-only. The head/unpatchify take only image tokens. One learned token on
   MNIST reaches **100%** prompted accuracy at guidance 5; five character tokens
-  (`zero … nine`) improve unguided accuracy from 76.1% to **87.8%**. Reports:
+  (`zero … nine`) without a text-position table reach **81.4%** unguided and
+  **99.1%** at guidance 5. Reports:
   [`2026-12-01-mnist-text-prefix.md`](experiments/2026-12-01-mnist-text-prefix.md),
   [`2026-12-01-mnist-multi-token.md`](experiments/2026-12-01-mnist-multi-token.md).
 

@@ -12,7 +12,7 @@ row GyRoPE on the image tokens, time rotor image-only. 10% prompt dropout.
 The text side:
 
 - vocab 27: 0 null/pad, 1–26 = `a…z`;
-- `text_max_len=5` with a learned text-position table;
+- `text_max_len=5`; no text-position table (removed after the ablation below);
 - prompts: `zero`, `one`, `two`, `three`, `four`, `five`, `six`, `seven`,
   `eight`, `nine`, each right-padded with token 0;
 - one learned complex embedding per character, one modality vector.
@@ -28,7 +28,8 @@ Classifier accuracy on 64 generated samples per digit (classifier test accuracy
 | prompt | val x0-MSE | guidance 1 | guidance 5 |
 |---|---:|---:|---:|
 | one learned token | 0.0404 | 76.1% | 100.0% |
-| **five character tokens** | **0.0414** | **87.8%** | **100.0%** |
+| five character tokens, learned text positions | 0.0414 | 87.8% | 100.0% |
+| **five character tokens, no text positions** | **0.0403** | 81.4% | 99.1% |
 
 <p align="center">
 <img src="../assets/mnist/text5_prefix_10k_prompts.png" alt="character prompts zero through nine" width="45%">
@@ -43,9 +44,13 @@ Multi-token prompts improve the **unguided** conditioning substantially
 slightly worse (0.0404 → 0.0414), which is a useful reminder that better class
 control is not the same as a better unconditional x0 model.
 
-The text-position table is now exercised, and the sequence is 54 tokens. The
-character vocabulary is the minimum needed for real words; it is still not a
-pretrained language model.
+Removing the text-position table slightly improves val (0.0414 → 0.0403) but
+costs prompted accuracy (87.8% → 81.4% unguided, 100% → 99.1% at guidance 5).
+The table was not redundant; it is removed from the code because the no-position
+variant is the one we are keeping, and the remaining effect is small enough to
+revisit only with a larger prompt set. The sequence is 54 tokens. The character
+vocabulary is the minimum needed for real words; it is still not a pretrained
+language model.
 
 ## Caveats
 
@@ -57,6 +62,6 @@ pretrained language model.
 
 ## Artifacts
 
-- Config: [`mnist_rat_text5_h32_10k.yaml`](configs/mnist_rat_text5_h32_10k.yaml)
+- Config: [`mnist_rat_text5_nopos_h32_10k.yaml`](configs/mnist_rat_text5_nopos_h32_10k.yaml)
 - Accuracy JSON: [`2026-12-01-mnist-multi-token-guidance.json`](2026-12-01-mnist-multi-token-guidance.json)
 - Checkpoint: `examples/saved/mnist_rat_text5_h32_10k/final.pt` (gitignored)

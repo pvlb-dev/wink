@@ -124,8 +124,6 @@ def main() -> None:
             "embed": cplx(sd["text_embed.embed"]),
             "type": cplx(sd["text_embed.text_type"]),
         }
-        if cfg.text_max_len > 1:
-            bundle["text"]["pos"] = cplx(sd["text_embed.pos"])
     else:
         bundle["pos_row"] = cplx(sd["pos_embed.row"])
         bundle["pos_col"] = cplx(sd["pos_embed.col"])

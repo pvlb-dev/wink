@@ -34,9 +34,9 @@ the first PyPI release under the `wink-diffusion` distribution name.
 - Joint text prefix on MNIST: one learned token, prepended to image patches,
   reaches **100%** prompted classifier accuracy at guidance 5 vs 96.9% for the
   channel plane. Report: `docs/experiments/2026-12-01-mnist-text-prefix.md`.
-- Multi-token character prompts (`zero … nine`, 5 tokens): **87.8%** unguided,
-  100% at guidance 5; val 0.0414. Report:
-  `docs/experiments/2026-12-01-mnist-multi-token.md`.
+- Multi-token character prompts (`zero … nine`, 5 tokens): **81.4%** unguided,
+  99.1% at guidance 5; val 0.0403. The learned text-position table was removed
+  after its ablation. Report: `docs/experiments/2026-12-01-mnist-multi-token.md`.
 
 ## [0.1.1] - 2026-11-26
 

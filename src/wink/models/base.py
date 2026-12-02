@@ -260,13 +260,6 @@ class TextPrefixEmbedding(nn.Module):
         self.embed = nn.Parameter(
             torch.empty(vocab_size, n_embd, self.hyper_dim, dtype=torch.complex64)
         )
-        self.pos = (
-            nn.Parameter(
-                torch.empty(max_len, n_embd, self.hyper_dim, dtype=torch.complex64)
-            )
-            if max_len > 1
-            else None
-        )
         self.text_type = nn.Parameter(
             torch.empty(n_embd, self.hyper_dim, dtype=torch.complex64)
         )
@@ -275,7 +268,7 @@ class TextPrefixEmbedding(nn.Module):
     def _reset_parameters(self, level: int) -> None:
         with torch.no_grad():
             std = 1.0 / math.sqrt(2.0**level)
-            for param in [self.embed] + ([self.pos] if self.pos is not None else []) + [self.text_type]:
+            for param in [self.embed, self.text_type]:
                 real = torch.randn_like(param.real) * std
                 imag = torch.randn_like(param.imag) * std
                 param.copy_(torch.complex(real, imag))
@@ -309,8 +302,6 @@ class TextPrefixEmbedding(nn.Module):
                 )
         out = self.embed[ids].unsqueeze(2)  # [B, L, 1, C, hd]
         out = out + self.text_type.unsqueeze(0).unsqueeze(0).unsqueeze(0)
-        if self.pos is not None:
-            out = out + self.pos[: ids.shape[1]].unsqueeze(0).unsqueeze(2)
         return out.squeeze(2)
 
 

@@ -115,15 +115,10 @@
       for (let l = 0; l < L; l++) {
         for (let c = 0; c < n; c++) {
           const emb = id * n + c;
-          const pos = l * n + c;
           let rr = t.embed.re[emb];
           let ri = t.embed.im[emb];
           rr += t.type.re[c];
           ri += t.type.im[c];
-          if (t.pos) {
-            rr += t.pos.re[pos];
-            ri += t.pos.im[pos];
-          }
           re[l * n + c] = rr;
           im[l * n + c] = ri;
         }
