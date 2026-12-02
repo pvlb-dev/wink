@@ -32,10 +32,11 @@ Classifier accuracy on 64 generated samples per digit (classifier test accuracy
 | **five character tokens, no text positions** | **0.0403** | 81.4% | 99.1% |
 
 <p align="center">
-<img src="../assets/mnist/text5_prefix_10k_prompts.png" alt="character prompts zero through nine" width="45%">
+<img src="../assets/mnist/text5_nopos_g5_prompts.png" alt="character prompts zero through nine, guidance 5" width="45%">
 </p>
 
-Prompts `zero … nine`, guidance 5, trainer sample grid.
+Prompts `zero … nine`, guidance 5. The trainer grid is guidance 1; this one is
+the guided comparison.
 
 ## Interpretation
 
