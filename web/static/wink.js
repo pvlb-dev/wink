@@ -117,6 +117,12 @@
           const emb = id * n + c;
           let rr = t.embed.re[emb];
           let ri = t.embed.im[emb];
+          // Optional legacy field for the currently shipped v2 bundle; new
+          // type-free exports omit it.
+          if (t.type) {
+            rr += t.type.re[c];
+            ri += t.type.im[c];
+          }
           re[l * n + c] = rr;
           im[l * n + c] = ri;
         }
