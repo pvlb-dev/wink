@@ -122,7 +122,6 @@ def main() -> None:
     if text_mode:
         bundle["text"] = {
             "embed": cplx(sd["text_embed.embed"]),
-            "type": cplx(sd["text_embed.text_type"]),
         }
     else:
         bundle["pos_row"] = cplx(sd["pos_embed.row"])

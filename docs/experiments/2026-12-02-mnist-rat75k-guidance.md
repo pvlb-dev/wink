@@ -31,25 +31,23 @@ Classifier accuracy on 64 generated samples per digit (classifier test accuracy
 |---|---:|---:|---:|
 | one learned char token | 0.0404 | 76.1% | 100.0% |
 | five char tokens, no text pos | **0.0403** | 81.4% | 99.1% |
-| **frozen RAT-75k, one token + adapter** | 0.0418 | **88.0%** | **100.0%** |
+| RAT-75k + adapter + text_type | 0.0418 | **88.0%** | 100.0% |
+| **RAT-75k + adapter, no text_type** | **0.0408** | 78.3% | 99.84% |
 
 <p align="center">
-<img src="../assets/mnist/rat75k_g5_prompts.png" alt="RAT-75k prompts, guidance 5" width="45%">
+<img src="../assets/mnist/rat75k_notype_g5_prompts.png" alt="RAT-75k no-type prompts, guidance 5" width="45%">
 </p>
 
-Prompts `zero … nine`, guidance 5.
+Prompts `zero … nine`, no text_type, guidance 5.
 
 ## Interpretation
 
-The pretrained latent is the strongest **unguided** conditioner:
-
-- +11.9 points over the one-token learned table;
-- +6.6 points over the five-character token model;
-- ties the 100% guided ceiling.
-
-Val x0-MSE is worse (0.0418 vs 0.0403–0.0404), so the gain is in conditional
-control, not unconditional image quality. That is the same tradeoff seen with the
-multi-token model, but larger.
+With `text_type`, the pretrained latent was the strongest **unguided**
+conditioner, but it had the worst val (0.0418). Removing `text_type` improves val
+to **0.0408** and leaves the guided ceiling at 99.84%, at the cost of unguided
+accuracy (88.0% → 78.3%). The type vector was another conditional-control vs
+unconditional-quality tradeoff, not a free win. It is removed from the current
+model.
 
 The 75k base is undertrained (238.6M / ~1–1.5B tokens), so this is a first
 signal, not a semantic ceiling. The adapter is one linear projection; no text
@@ -64,7 +62,7 @@ positions, no cross-attention, no image latent.
 
 ## Artifacts
 
-- Config: [`mnist_rat_rat75k_h32_10k.yaml`](configs/mnist_rat_rat75k_h32_10k.yaml)
+- Config: [`mnist_rat_rat75k_notype_h32_10k.yaml`](configs/mnist_rat_rat75k_notype_h32_10k.yaml)
 - Features: [`smollm2_75k_mnist_prompts.pt`](assets/smollm2_75k_mnist_prompts.pt)
 - Accuracy note: [`2026-12-02-mnist-rat75k-guidance.json`](2026-12-02-mnist-rat75k-guidance.json)
 - Sample grid: [`rat75k_g5_prompts.png`](../assets/mnist/rat75k_g5_prompts.png)

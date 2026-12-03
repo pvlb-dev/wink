@@ -41,7 +41,7 @@ trainer:
   weight_decay: 0.01
   seed: 1337
   gamma_max: 1.0
-  checkpoint_dir: examples/saved/mnist_rat_rat75k_h32_10k
+  checkpoint_dir: examples/saved/mnist_rat_rat75k_notype_h32_10k
   save_interval: 2000
   sample_interval: 1000
   sample_count: 10
@@ -51,7 +51,7 @@ trainer:
 
 mlflow:
   experiment: ""
-  run_name: rat-rat75k-prefix-h32-x0-t200-ema-10k
+  run_name: rat-rat75k-notype-prefix-h32-x0-t200-ema-10k
   tags:
     dataset: mnist
     seed: "1337"

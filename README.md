@@ -230,8 +230,8 @@ channel + CFG **96.9%** at guidance 5; additive **94.4%**; class rotor **93.0%**
 at its best guidance; **joint text prefix 100%**. A single learned text token
 prepended to the patch sequence reaches 100%; five character tokens without a
 text-position table reach 81.4% unguided and 99.1% at guidance 5; a frozen
-RAT-75k latent plus one `HyperLinear` adapter reaches **88.0% unguided, 100% at
-guidance 5**. Reports:
+RAT-75k latent plus one `HyperLinear` adapter reaches **78.3% unguided, 99.8% at
+guidance 5** without a text-type vector. Reports:
 [`2026-12-01-mnist-class-rotor.md`](docs/experiments/2026-12-01-mnist-class-rotor.md),
 [`2026-12-01-mnist-text-prefix.md`](docs/experiments/2026-12-01-mnist-text-prefix.md),
 [`2026-12-01-mnist-multi-token.md`](docs/experiments/2026-12-01-mnist-multi-token.md),
