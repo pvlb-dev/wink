@@ -36,6 +36,21 @@ For an `H×W` image with `p` patches, `P = (H/p) * (W/p)` tokens and each token 
 complex. `PatchHead` concatenates real and imaginary parts, flattens and
 projects back to `C*p*p`. `Unpatchify` uses `F.fold`; the round trip is exact.
 
+## Design rule: rotate, don't add
+
+For complex and hypercomplex models, the first candidate for a marker is a
+**multiplication by a unit rotor**, not an additive vector:
+
+- time conditioning uses a rotor;
+- the image vertical position is a row GyRoPE;
+- the class-rotor experiment is a rotor;
+- the row+col GyRoPE is a rotor.
+
+Additions are the fallback, not the default. They perturb the norm and can often
+be absorbed into an existing bias or table; rotations preserve the representation
+and have consistently won when we replaced an additive position/class term in
+WINK. Any additive marker needs its own ablation.
+
 ## Position and class conditioning
 
 - `FactorizedPositionEmbedding` keeps separate learned complex tables for the

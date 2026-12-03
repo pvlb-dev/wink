@@ -271,9 +271,6 @@ class TextPrefixEmbedding(nn.Module):
         self.n_embd = int(n_embd)
         self.hyper_dim = 2 ** (level - 1)
         self.feature_mode = bool(feature_path)
-        self.text_type = nn.Parameter(
-            torch.empty(n_embd, self.hyper_dim, dtype=torch.complex64)
-        )
         if self.feature_mode:
             payload = torch.load(feature_path, map_location="cpu", weights_only=False)
             features = payload["features"].detach().to(torch.complex64)
@@ -297,7 +294,7 @@ class TextPrefixEmbedding(nn.Module):
     def _reset_parameters(self, level: int) -> None:
         with torch.no_grad():
             std = 1.0 / math.sqrt(2.0**level)
-            params = [self.text_type] if self.feature_mode else [self.embed, self.text_type]
+            params = [] if self.feature_mode else [self.embed]
             for param in params:
                 real = torch.randn_like(param.real) * std
                 imag = torch.randn_like(param.imag) * std
@@ -335,7 +332,6 @@ class TextPrefixEmbedding(nn.Module):
             out = self.proj(self.features[ids].unsqueeze(-1)).unsqueeze(2)
         else:
             out = self.embed[ids].unsqueeze(2)  # [B, L, 1, C, hd]
-        out = out + self.text_type.unsqueeze(0).unsqueeze(0).unsqueeze(0)
         return out.squeeze(2)
 
 

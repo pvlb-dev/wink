@@ -38,8 +38,9 @@ the first PyPI release under the `wink-diffusion` distribution name.
   99.1% at guidance 5; val 0.0403. The learned text-position table was removed
   after its ablation. Report: `docs/experiments/2026-12-01-mnist-multi-token.md`.
 - RAT-75k pretrained guidance: frozen 75k latent + one `HyperLinear` adapter
-  reaches **88.0%** unguided / **100%** at guidance 5 on MNIST; val 0.0418.
-  Report: `docs/experiments/2026-12-02-mnist-rat75k-guidance.md`.
+  reaches **78.3%** unguided / **99.8%** at guidance 5 after removing the
+  redundant text-type vector; val improves to 0.0408. Report:
+  `docs/experiments/2026-12-02-mnist-rat75k-guidance.md`.
 
 ## [0.1.1] - 2026-11-26
 
