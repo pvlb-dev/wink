@@ -30,11 +30,11 @@ diffusion:
   eta: 0.0
 
 trainer:
-  batch_size: 128
-  max_iters: 20000
+  batch_size: 64
+  max_iters: 16000
   eval_interval: 1000
   eval_iters: 20
-  learning_rate: 0.0004
+  learning_rate: 0.0003
   weight_decay: 0.01
   seed: 2
   gamma_max: 1.0
