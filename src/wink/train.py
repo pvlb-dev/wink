@@ -8,6 +8,7 @@ from argparse import ArgumentParser
 
 import numpy as np
 import torch
+import torch.distributed as dist
 import yaml
 
 from tardits.modules import get_device
@@ -53,13 +54,24 @@ def main() -> None:
     with open(args.config, "r", encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
 
+    world_size = int(os.environ.get("WORLD_SIZE", "1"))
+    distributed = world_size > 1
+    if distributed:
+        local_rank = int(os.environ["LOCAL_RANK"])
+        rank = int(os.environ.get("RANK", local_rank))
+        torch.cuda.set_device(local_rank)
+        dist.init_process_group(backend="nccl")
+        device = torch.device("cuda", local_rank)
+    else:
+        rank = 0
+        device = get_device(cfg.get("device", "auto"))
+
     seed = cfg.get("seed", None)
     if seed is not None:
+        seed = int(seed) + rank * 1000
         random.seed(seed)
         np.random.seed(seed)
         torch.manual_seed(seed)
-
-    device = get_device(cfg.get("device", "auto"))
 
     model_cfg = dict(cfg["model"])
     config_arch = model_cfg.pop("arch", None)
@@ -74,18 +86,24 @@ def main() -> None:
     train_dataset = load_dataset(data_conf, train=True)
     val_dataset = load_dataset(data_conf, train=False)
 
-    model = build_model(arch, model_conf).to(device)
+    raw_model = build_model(arch, model_conf).to(device)
     diffusion = GaussianDiffusion(diffusion_conf).to(device)
+    model = raw_model
+    if distributed:
+        model = torch.nn.parallel.DistributedDataParallel(
+            raw_model, device_ids=[local_rank], output_device=local_rank
+        )
 
-    print(
-        f"{type(model).__name__} | level {model_conf.level} | "
-        f"{model_conf.n_layer} layers | {model.get_num_params()} params | "
-        f"device {device}"
-    )
-    print(
-        f"data: {len(train_dataset)} train / {len(val_dataset)} val | "
-        f"{model_conf.num_patches} patch tokens"
-    )
+    if rank == 0:
+        print(
+            f"{type(raw_model).__name__} | level {model_conf.level} | "
+            f"{model_conf.n_layer} layers | {raw_model.get_num_params()} params | "
+            f"device {device} | world_size {world_size}"
+        )
+        print(
+            f"data: {len(train_dataset)} train / {len(val_dataset)} val | "
+            f"{model_conf.num_patches} patch tokens"
+        )
 
     loggers = _build_loggers(mlflow_conf)
     trainer = Trainer(
@@ -95,10 +113,16 @@ def main() -> None:
         train_dataset=train_dataset,
         val_dataset=val_dataset,
         loggers=loggers,
+        raw_model=raw_model,
+        rank=rank,
     )
     trainer.run()
 
-    if trainer_conf.checkpoint_dir:
+    if distributed:
+        dist.barrier()
+        dist.destroy_process_group()
+
+    if rank == 0 and trainer_conf.checkpoint_dir:
         print(f"checkpoints in {os.path.abspath(trainer_conf.checkpoint_dir)}")
 
 

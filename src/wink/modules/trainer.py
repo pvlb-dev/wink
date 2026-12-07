@@ -7,6 +7,7 @@ import os
 from dataclasses import dataclass
 
 import torch
+import torch.distributed as dist
 import torch.nn as nn
 
 from wink.modules.diffusion import GaussianDiffusion
@@ -96,34 +97,41 @@ class Trainer:
         train_dataset,
         val_dataset,
         loggers=None,
+        raw_model: nn.Module | None = None,
+        rank: int = 0,
     ):
         self.config = config
         self.model = model
+        self.raw_model = raw_model if raw_model is not None else getattr(model, "module", model)
+        self.rank = int(rank)
         self.diffusion = diffusion
         self.train_dataset = train_dataset
         self.val_dataset = val_dataset
-        self.device = next(model.parameters()).device
+        self.device = next(self.raw_model.parameters()).device
         self.optimizer = torch.optim.AdamW(
-            model.parameters(),
+            self.raw_model.parameters(),
             lr=config.learning_rate,
             weight_decay=config.weight_decay,
         )
         self.step = 0
-        self.loggers = loggers if loggers is not None else [ConsoleLogger()]
+        self.loggers = list(loggers) if (loggers is not None and self.rank == 0) else []
 
         self.ema_model = None
         if config.ema_decay > 0:
-            self.ema_model = copy.deepcopy(model)
+            self.ema_model = copy.deepcopy(self.raw_model)
             for param in self.ema_model.parameters():
                 param.requires_grad_(False)
             self.ema_model.eval()
 
         # Data-order and noise RNGs are separate and arch-independent, so two
         # archs with the same seed see the same images and the same noise.
-        self._train_gen = torch.Generator().manual_seed(int(config.seed))
-        self._val_gen = torch.Generator().manual_seed(int(config.seed) + 1)
+        # Each DDP rank draws its own batches; gradient all-reduce makes the
+        # effective batch world_size * batch_size.
+        offset = self.rank * 1000
+        self._train_gen = torch.Generator().manual_seed(int(config.seed) + offset)
+        self._val_gen = torch.Generator().manual_seed(int(config.seed) + 1 + offset)
         self._noise_gen = torch.Generator(device=self.device).manual_seed(
-            int(config.seed) + 2
+            int(config.seed) + 2 + offset
         )
 
     def _collate(self, dataset, indices: torch.Tensor, train: bool = False):
@@ -134,18 +142,18 @@ class Trainer:
             batch = [dataset[int(i)] for i in indices]
             x0 = torch.stack([item[0] for item in batch])
             labels = torch.stack([item[1] for item in batch])
-        if self.model.config.text_vocab_size > 0:
+        if self.raw_model.config.text_vocab_size > 0:
             # Text-prefix mode. If a prompt table is present, numeric dataset
             # labels index it directly; otherwise labels map to ids 1..N.
-            if self.model.config.text_prompts:
+            if self.raw_model.config.text_prompts:
                 table = torch.tensor(
-                    self.model.config.text_prompts, dtype=torch.long
+                    self.raw_model.config.text_prompts, dtype=torch.long
                 )
                 y = table[labels]
             else:
                 y = labels + 1
             null_id = 0
-        elif self.model.config.num_classes > 0:
+        elif self.raw_model.config.num_classes > 0:
             y = labels
             null_id = -1
         else:
@@ -234,7 +242,7 @@ class Trainer:
         )
         with torch.no_grad():
             for ema_param, param in zip(
-                self.ema_model.parameters(), self.model.parameters()
+                self.ema_model.parameters(), self.raw_model.parameters()
             ):
                 ema_param.mul_(decay).add_(param.detach(), alpha=1.0 - decay)
 
@@ -274,7 +282,7 @@ class Trainer:
 
     @torch.no_grad()
     def _sample_grid(self, step: int) -> str | None:
-        config = self.model.config
+        config = self.raw_model.config
         count = int(self.config.sample_count)
         y = None
         if config.num_classes > 0:
@@ -292,7 +300,9 @@ class Trainer:
                 y = table[ids]
             else:
                 y = (ids + 1).long()
-        sample_model = self.ema_model if self.ema_model is not None else self.model
+        if self.rank != 0:
+            return None
+        sample_model = self.ema_model if self.ema_model is not None else self.raw_model
         sample_model.eval()
         images = self.diffusion.sample(
             sample_model,
@@ -318,7 +328,9 @@ class Trainer:
         filename = name or f"step_{step:06d}.pt"
         path = os.path.join(self.config.checkpoint_dir, filename)
         state = self.ema_model.state_dict() if self.ema_model is not None else None
-        self.model.save_checkpoint(path, state_dict=state)
+        if self.rank != 0:
+            return ""
+        self.raw_model.save_checkpoint(path, state_dict=state)
         return path
 
     def run(self) -> None:
