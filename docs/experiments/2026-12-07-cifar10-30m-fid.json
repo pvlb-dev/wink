@@ -1,0 +1,11 @@
+{
+  "protocol": {
+    "dataset": "cifar10",
+    "steps": 16000,
+    "batch": 64,
+    "samples": 10000,
+    "fid_seed": 0
+  },
+  "l1": {"params": 29687617, "val_x0_mse": 0.0313, "fid": 93.46898451926967, "train_minutes": 247.55},
+  "l2": {"params": 29377091, "val_x0_mse": 0.0313, "fid": 90.65179418774403, "train_minutes": 559.49}
+}
