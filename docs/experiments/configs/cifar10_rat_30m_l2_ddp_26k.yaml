@@ -39,7 +39,7 @@ trainer:
   seed: 2
   gamma_max: 1.0
   checkpoint_dir: examples/saved/cifar10_rat_30m_l2_ddp_26k
-  save_interval: 1000
+  save_interval: 2000
   sample_interval: 1000
   sample_count: 16
   torch_threads: 4
