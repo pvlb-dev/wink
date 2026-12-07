@@ -235,7 +235,8 @@ guidance 5** without a text-type vector. Reports:
 [`2026-12-01-mnist-class-rotor.md`](docs/experiments/2026-12-01-mnist-class-rotor.md),
 [`2026-12-01-mnist-text-prefix.md`](docs/experiments/2026-12-01-mnist-text-prefix.md),
 [`2026-12-01-mnist-multi-token.md`](docs/experiments/2026-12-01-mnist-multi-token.md),
-[`2026-12-02-mnist-rat75k-guidance.md`](docs/experiments/2026-12-02-mnist-rat75k-guidance.md).
+[`2026-12-02-mnist-rat75k-guidance.md`](docs/experiments/2026-12-02-mnist-rat75k-guidance.md),
+[`2026-12-07-cifar10-30m-l1-l2.md`](docs/experiments/2026-12-07-cifar10-30m-l1-l2.md).
 
 ### What did not work (yet)
 

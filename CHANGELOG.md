@@ -41,6 +41,9 @@ the first PyPI release under the `wink-diffusion` distribution name.
   reaches **78.3%** unguided / **99.8%** at guidance 5 after removing the
   redundant text-type vector; val improves to 0.0408. Report:
   `docs/experiments/2026-12-02-mnist-rat75k-guidance.md`.
+- CIFAR-10 30M: L1 **93.47** FID, L2 **90.65** FID at 16k/batch64; L2 wins
+  by 2.8 but both are behind the 12.5M 83.30 run. Report:
+  `docs/experiments/2026-12-07-cifar10-30m-l1-l2.md`.
 
 ## [0.1.1] - 2026-11-26
 

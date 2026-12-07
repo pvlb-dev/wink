@@ -62,6 +62,8 @@ length.
   — five character tokens, no text positions: **81.4%** unguided, 99.1% at g=5.
 - [`experiments/2026-12-02-mnist-rat75k-guidance.md`](experiments/2026-12-02-mnist-rat75k-guidance.md)
   — frozen RAT-75k latent + adapter, no text type: **78.3%** unguided, 99.8% at g=5.
+- [`experiments/2026-12-07-cifar10-30m-l1-l2.md`](experiments/2026-12-07-cifar10-30m-l1-l2.md)
+  — 30M L1 vs L2: **93.47 / 90.65** FID; L2 +2.8, both behind 12.5M 83.30.
 
 ## Evidence so far
 
