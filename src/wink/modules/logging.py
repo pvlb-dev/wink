@@ -107,15 +107,16 @@ def _git_commit() -> str:
 class ConsoleLogger:
     def on_train_start(self, trainer) -> None:
         self.start_time = time.time()
+        model = getattr(trainer, "raw_model", trainer.model)
         params = (
-            trainer.model.get_num_params()
-            if hasattr(trainer.model, "get_num_params")
+            model.get_num_params()
+            if hasattr(model, "get_num_params")
             else 0
         )
         print(f"trainable parameters: {params}")
         print(
-            f"{type(trainer.model).__name__} | level {trainer.model.config.level} "
-            f"| {trainer.model.config.n_layer} layers | device {trainer.device}"
+            f"{type(model).__name__} | level {model.config.level} "
+            f"| {model.config.n_layer} layers | device {trainer.device}"
         )
 
     def on_eval(self, trainer, losses) -> None:
@@ -165,17 +166,18 @@ class MLFlowLogger:
 
         tags = {key: str(value) for key, value in self.config.tags.items()}
         tags.setdefault("git_commit", _git_commit())
-        tags.setdefault("arch", trainer.model.arch)
+        model = getattr(trainer, "raw_model", trainer.model)
+        tags.setdefault("arch", model.arch)
         tags.setdefault("dataset", type(trainer.train_dataset).__name__)
         tags.setdefault("seed", str(trainer.config.seed))
         mlflow.set_tags(tags)
 
         params: dict[str, str] = {}
-        _flatten("model", trainer.model.config.__dict__, params)
+        _flatten("model", model.config.__dict__, params)
         _flatten("diffusion", trainer.diffusion.config.__dict__, params)
         _flatten("trainer", trainer.config.__dict__, params)
-        params["arch"] = trainer.model.arch
-        params["num_params"] = str(trainer.model.get_num_params())
+        params["arch"] = model.arch
+        params["num_params"] = str(model.get_num_params())
         mlflow.log_params(params)
 
     def on_step(self, trainer, loss) -> None:

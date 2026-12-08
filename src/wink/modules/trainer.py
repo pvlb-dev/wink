@@ -309,7 +309,7 @@ class Trainer:
             (count, config.in_channels, config.image_size, config.image_size),
             y=y,
             steps=self.diffusion.config.sampler_steps,
-            seed=int(self.config.seed) + step,
+            seed=int(self.config.seed),
             device=self.device,
         )
         self.model.train()
