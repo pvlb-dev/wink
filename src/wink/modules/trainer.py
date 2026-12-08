@@ -20,6 +20,9 @@ EPS = 1e-8
 class TrainerConfig:
     batch_size: int = 64
     max_iters: int = 3000
+    # Resume the step counter from a preloaded checkpoint's step. Optimizer
+    # state is not stored in WINK checkpoints; weights/EMA are.
+    initial_step: int = 0
     seed: int = 1337
     eval_interval: int = 250
     eval_iters: int = 20
@@ -47,6 +50,10 @@ class TrainerConfig:
             raise ValueError(f"batch_size must be >= 1, got {self.batch_size}")
         if self.max_iters < 1:
             raise ValueError(f"max_iters must be >= 1, got {self.max_iters}")
+        if not 0 <= self.initial_step < self.max_iters:
+            raise ValueError(
+                f"initial_step must be in [0, max_iters), got {self.initial_step}"
+            )
         if self.eval_interval < 1:
             raise ValueError(
                 f"eval_interval must be >= 1, got {self.eval_interval}"
@@ -113,7 +120,7 @@ class Trainer:
             lr=config.learning_rate,
             weight_decay=config.weight_decay,
         )
-        self.step = 0
+        self.step = int(config.initial_step)
         self.loggers = list(loggers) if (loggers is not None and self.rank == 0) else []
 
         self.ema_model = None

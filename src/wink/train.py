@@ -43,6 +43,12 @@ def main() -> None:
         help="Path to the YAML config",
     )
     parser.add_argument(
+        "--init-checkpoint",
+        type=str,
+        default=None,
+        help="Load model weights from a WINK checkpoint before training",
+    )
+    parser.add_argument(
         "--arch",
         "-a",
         type=str,
@@ -87,6 +93,11 @@ def main() -> None:
     val_dataset = load_dataset(data_conf, train=False)
 
     raw_model = build_model(arch, model_conf).to(device)
+    if args.init_checkpoint:
+        init = torch.load(args.init_checkpoint, map_location="cpu", weights_only=False)
+        raw_model.load_state_dict(init["model_state_dict"])
+        if rank == 0:
+            print(f"initialized from {args.init_checkpoint} (step {init.get('step', '?')})")
     diffusion = GaussianDiffusion(diffusion_conf).to(device)
     model = raw_model
     if distributed:
