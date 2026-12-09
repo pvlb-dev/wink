@@ -48,6 +48,10 @@ class LatentGaussianDiffusion(GaussianDiffusion):
         y: torch.Tensor | None = None,
         noise: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+        if getattr(model, "cond_channels", 0) > 0:
+            raise ValueError(
+                "latent v0.2 supports additive/rotor class conditioning, not channel planes"
+            )
         h0 = model.encode_image(x0, y)
         if self.config.latent_unit_rms:
             h0 = self._unit_rms(h0)
@@ -92,6 +96,10 @@ class LatentGaussianDiffusion(GaussianDiffusion):
         if guidance < 0.0:
             raise ValueError(f"guidance must be >= 0, got {guidance}")
 
+        if getattr(model, "cond_channels", 0) > 0:
+            raise ValueError(
+                "latent v0.2 supports additive/rotor class conditioning, not channel planes"
+            )
         if device is None:
             device = next(model.parameters()).device
         device = torch.device(device)
