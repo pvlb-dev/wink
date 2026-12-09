@@ -408,6 +408,75 @@ class ImageTransformerBase(nn.Module):
     def _build_blocks(self, config: ImageModelConfig) -> nn.ModuleList:
         raise NotImplementedError
 
+    def _add_cond_plane(self, x: torch.Tensor, y: torch.Tensor | None) -> torch.Tensor:
+        if self.cond_channels <= 0:
+            return x
+        batch = x.shape[0]
+        plane = torch.zeros(
+            batch, self.config.num_classes, x.shape[-2], x.shape[-1],
+            device=x.device, dtype=x.dtype,
+        )
+        if y is not None:
+            valid = y >= 0
+            if valid.any():
+                codes = F.one_hot(
+                    y[valid].long(), self.config.num_classes
+                ).to(x.dtype)
+                plane[valid] = codes[:, :, None, None]
+        return torch.cat([x, plane], dim=1)
+
+    def encode_image(
+        self, x: torch.Tensor, y: torch.Tensor | None = None
+    ) -> torch.Tensor:
+        """Image -> clean patch latent, before position/class/time conditioning."""
+        if x.ndim != 4:
+            raise ValueError(f"expected [B, C, H, W], got {tuple(x.shape)}")
+        return self.patch_embed(self.patchify(self._add_cond_plane(x, y)))
+
+    def forward_latent(
+        self,
+        h: torch.Tensor,
+        timesteps: torch.Tensor,
+        y: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        """Denoise a patch latent; no patchify and no decode.
+
+        The time rotor lives here (one rotor, not one in q_sample and one here).
+        Text prefixes are deliberately unsupported in latent mode for v0.2.
+        """
+        if self.text_embed is not None:
+            raise ValueError("latent diffusion does not support a text prefix yet")
+        if h.ndim != 4:
+            raise ValueError(f"expected [B, T, C, hd], got {tuple(h.shape)}")
+        if timesteps.ndim != 1 or timesteps.shape[0] != h.shape[0]:
+            raise ValueError(
+                "timesteps must be [B] matching the latent; got "
+                f"{tuple(timesteps.shape)} for batch {h.shape[0]}"
+            )
+        if self.pos_embed is not None:
+            h = h + self.pos_embed().unsqueeze(0)
+        if self.class_embed is not None and y is not None:
+            valid = y >= 0
+            if valid.any():
+                code = self.class_embed(y.clamp(min=0))
+                mask = valid.view(-1, 1, 1, 1).to(code.dtype)
+                h = h + code * mask
+        if self.class_rotor is not None:
+            h = self.class_rotor(h, y)
+        if self.time_rotor is not None:
+            h = self.time_rotor(h, timesteps)
+        if self.time_additive is not None:
+            h = h + self.time_additive(timesteps)
+        for block in self.blocks:
+            if hasattr(block, "sa"):
+                block.sa.image_start = 0
+            h = block(h)
+        return h
+
+    def decode_latent(self, h: torch.Tensor) -> torch.Tensor:
+        h = self.ln_f(h)
+        return self.unpatchify(self.head(h))
+
     def forward(
         self,
         x: torch.Tensor,
@@ -421,21 +490,7 @@ class ImageTransformerBase(nn.Module):
                 "timesteps must be [B] and match the images; got "
                 f"{tuple(timesteps.shape)} for batch {x.shape[0]}"
             )
-        if self.cond_channels > 0:
-            batch = x.shape[0]
-            plane = torch.zeros(
-                batch, self.config.num_classes, x.shape[-2], x.shape[-1],
-                device=x.device, dtype=x.dtype,
-            )
-            if y is not None:
-                valid = y >= 0
-                if valid.any():
-                    codes = F.one_hot(
-                        y[valid].long(), self.config.num_classes
-                    ).to(x.dtype)
-                    plane[valid] = codes[:, :, None, None]
-            x = torch.cat([x, plane], dim=1)
-        h_img = self.patch_embed(self.patchify(x))
+        h_img = self.patch_embed(self.patchify(self._add_cond_plane(x, y)))
         if self.pos_embed is not None:
             h_img = h_img + self.pos_embed().unsqueeze(0)
 

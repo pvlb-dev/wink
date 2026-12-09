@@ -17,7 +17,7 @@ import yaml
 
 from tardits.modules import get_device
 from wink.models import load_checkpoint
-from wink.modules import DataConfig, DiffusionConfig, GaussianDiffusion, load_dataset
+from wink.modules import DataConfig, DiffusionConfig, build_diffusion, load_dataset
 
 
 def _save_images(images: torch.Tensor, out_dir: str, start: int = 0) -> int:
@@ -128,7 +128,7 @@ def main() -> None:
         cfg = yaml.safe_load(f)
     device = get_device(cfg.get("device", "auto"))
     model, arch, model_cfg = load_checkpoint(args.checkpoint, device=device)
-    diffusion = GaussianDiffusion(DiffusionConfig(**cfg.get("diffusion", {}))).to(device)
+    diffusion = build_diffusion(DiffusionConfig(**cfg.get("diffusion", {}))).to(device)
 
     if args.fid and cfg.get("data", {}).get("name") != "cifar10":
         raise SystemExit("--fid is only implemented for the CIFAR-10 dataset")

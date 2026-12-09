@@ -29,6 +29,11 @@ class DiffusionConfig:
     sampler: str = "ddim"  # ddim | ddpm
     sampler_steps: int = 50
     eta: float = 0.0
+    # "pixel" preserves v0.1 exactly. "latent" diffuses the PatchEmbed output.
+    space: str = "pixel"  # pixel | latent
+    latent_unit_rms: bool = True
+    data_loss_weight: float = 1.0
+    latent_loss_weight: float = 1.0
 
     def __post_init__(self) -> None:
         if self.timesteps < 1:
@@ -44,6 +49,17 @@ class DiffusionConfig:
             raise ValueError(
                 f"unknown sampler {self.sampler!r}; expected 'ddim' or 'ddpm'"
             )
+        if self.space not in {"pixel", "latent"}:
+            raise ValueError(
+                f"unknown diffusion space {self.space!r}; expected 'pixel' or 'latent'"
+            )
+        if not self.latent_unit_rms and self.space == "latent":
+            # Explicitly allowed: this is the no-normalisation ablation.
+            pass
+        if self.data_loss_weight < 0.0 or self.latent_loss_weight < 0.0:
+            raise ValueError("data_loss_weight and latent_loss_weight must be >= 0")
+        if self.data_loss_weight == 0.0 and self.latent_loss_weight == 0.0:
+            raise ValueError("at least one loss weight must be positive")
         if self.sampler_steps < 1:
             raise ValueError(
                 f"sampler_steps must be >= 1, got {self.sampler_steps}"

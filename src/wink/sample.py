@@ -10,7 +10,7 @@ import yaml
 
 from tardits.modules import get_device
 from wink.models import load_checkpoint
-from wink.modules import DiffusionConfig, GaussianDiffusion, save_image_grid
+from wink.modules import DiffusionConfig, build_diffusion, save_image_grid
 from wink.modules.alpha import save_alpha_sheet
 
 
@@ -77,7 +77,7 @@ def main() -> None:
 
     device = get_device(cfg.get("device", "auto"))
     model, arch, model_cfg = load_checkpoint(args.checkpoint, device=device)
-    diffusion = GaussianDiffusion(
+    diffusion = build_diffusion(
         DiffusionConfig(**cfg.get("diffusion", {}))
     ).to(device)
 

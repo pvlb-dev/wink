@@ -227,7 +227,11 @@ class Trainer:
     def _train_step(self) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
         x0, y = self.get_batch("train")
         t = self._sample_t(x0.shape[0])
-        noise = self._sample_noise(tuple(x0.shape))
+        if getattr(self.diffusion.config, "space", "pixel") == "latent":
+            # LatentGaussianDiffusion samples noise in patch-latent shape.
+            noise = None
+        else:
+            noise = self._sample_noise(tuple(x0.shape))
         loss, metrics = self.diffusion.loss(self.model, x0, t, y, noise)
 
         self.optimizer.zero_grad(set_to_none=True)
@@ -276,9 +280,12 @@ class Trainer:
                     generator=noise_gen,
                     device=self.device,
                 )
-                noise = torch.randn(
-                    x0.shape, generator=noise_gen, device=self.device
-                )
+                if getattr(self.diffusion.config, "space", "pixel") == "latent":
+                    noise = None
+                else:
+                    noise = torch.randn(
+                        x0.shape, generator=noise_gen, device=self.device
+                    )
                 loss, metrics = self.diffusion.loss(self.model, x0, t, y, noise)
                 losses.append(loss.item())
                 x0_losses.append(metrics["x0_mse"].item())

@@ -98,7 +98,7 @@ def main() -> None:
         raw_model.load_state_dict(init["model_state_dict"])
         if rank == 0:
             print(f"initialized from {args.init_checkpoint} (step {init.get('step', '?')})")
-    diffusion = GaussianDiffusion(diffusion_conf).to(device)
+    diffusion = build_diffusion(diffusion_conf).to(device)
     model = raw_model
     if distributed:
         model = torch.nn.parallel.DistributedDataParallel(

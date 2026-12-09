@@ -12,6 +12,7 @@ from wink.modules.diffusion import (
     TimeRotorEmbedding,
     make_linear_schedule,
 )
+from wink.modules.latent_diffusion import LatentGaussianDiffusion, build_diffusion
 from wink.modules.logging import ConsoleLogger, MLFlowConfig, MLFlowLogger, save_image_grid
 from wink.modules.patchify import (
     FactorizedPositionEmbedding,
@@ -32,6 +33,8 @@ __all__ = [
     "AdditiveTimeEmbedding",
     "DiffusionConfig",
     "GaussianDiffusion",
+    "LatentGaussianDiffusion",
+    "build_diffusion",
     "TimeRotorEmbedding",
     "make_linear_schedule",
     "ConsoleLogger",
