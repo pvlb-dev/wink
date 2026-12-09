@@ -228,8 +228,16 @@ class Trainer:
         x0, y = self.get_batch("train")
         t = self._sample_t(x0.shape[0])
         if getattr(self.diffusion.config, "space", "pixel") == "latent":
-            # LatentGaussianDiffusion samples noise in patch-latent shape.
-            noise = None
+            noise = torch.randn(
+                (
+                    x0.shape[0],
+                    self.raw_model.num_patches,
+                    self.raw_model.config.n_embd,
+                    self.raw_model.hyper_dim,
+                ),
+                generator=self._noise_gen,
+                device=self.device,
+            )
         else:
             noise = self._sample_noise(tuple(x0.shape))
         loss, metrics = self.diffusion.loss(self.model, x0, t, y, noise)
@@ -281,7 +289,16 @@ class Trainer:
                     device=self.device,
                 )
                 if getattr(self.diffusion.config, "space", "pixel") == "latent":
-                    noise = None
+                    noise = torch.randn(
+                        (
+                            x0.shape[0],
+                            self.raw_model.num_patches,
+                            self.raw_model.config.n_embd,
+                            self.raw_model.hyper_dim,
+                        ),
+                        generator=noise_gen,
+                        device=self.device,
+                    )
                 else:
                     noise = torch.randn(
                         x0.shape, generator=noise_gen, device=self.device
