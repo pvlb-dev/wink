@@ -17,7 +17,7 @@ from wink.modules import (
     ConsoleLogger,
     DataConfig,
     DiffusionConfig,
-    GaussianDiffusion,
+    build_diffusion,
     MLFlowConfig,
     MLFlowLogger,
     Trainer,
