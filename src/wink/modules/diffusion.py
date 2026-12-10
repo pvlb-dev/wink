@@ -38,6 +38,12 @@ class DiffusionConfig:
     # epsilon/v auxiliary: the pixel decoder is weighted by the clean-signal
     # fraction, so high-noise samples do not dominate it.
     loss_mix: str = "constant"  # constant | alpha_bar
+    # Parameterization experiments. "decoder" keeps v0.1's final norm in the
+    # decoder; "denoiser" mirrors DagoBERT by returning post-ln_f latents.
+    latent_final_norm: str = "decoder"  # decoder | denoiser
+    # Where the time rotor acts in latent mode: after position/class (current
+    # WINK) or before them (closer to DagoBERT's pre-transformer rotation).
+    latent_rotor_order: str = "after"  # after | before
 
     def __post_init__(self) -> None:
         if self.timesteps < 1:
@@ -60,6 +66,16 @@ class DiffusionConfig:
         if not self.latent_unit_rms and self.space == "latent":
             # Explicitly allowed: this is the no-normalisation ablation.
             pass
+        if self.latent_final_norm not in {"decoder", "denoiser"}:
+            raise ValueError(
+                f"unknown latent_final_norm {self.latent_final_norm!r}; "
+                "expected 'decoder' or 'denoiser'"
+            )
+        if self.latent_rotor_order not in {"after", "before"}:
+            raise ValueError(
+                f"unknown latent_rotor_order {self.latent_rotor_order!r}; "
+                "expected 'after' or 'before'"
+            )
         if self.loss_mix not in {"constant", "alpha_bar"}:
             raise ValueError(
                 f"unknown loss_mix {self.loss_mix!r}; expected 'constant' or 'alpha_bar'"

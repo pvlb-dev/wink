@@ -138,12 +138,16 @@ class LatentGaussianDiffusion(GaussianDiffusion):
             t_batch = torch.full(
                 (batch,), t_curr, device=device, dtype=torch.long
             )
+            kw = dict(
+                rotor_before=self.config.latent_rotor_order == "before",
+                final_norm=self.config.latent_final_norm == "denoiser",
+            )
             if guidance != 1.0 and y is not None:
-                pred_cond = model.forward_latent(h, t_batch, y)
-                pred_null = model.forward_latent(h, t_batch, None)
+                pred_cond = model.forward_latent(h, t_batch, y, **kw)
+                pred_null = model.forward_latent(h, t_batch, None, **kw)
                 h0 = pred_null + guidance * (pred_cond - pred_null)
             else:
-                h0 = model.forward_latent(h, t_batch, y)
+                h0 = model.forward_latent(h, t_batch, y, **kw)
 
             t_next = int(times[i + 1].item())
             s1, s2 = self._a(t_batch)
@@ -159,7 +163,9 @@ class LatentGaussianDiffusion(GaussianDiffusion):
             if eta > 0.0:
                 h = h + torch.sqrt(sigma2) * randn(h.shape)
 
-        return model.decode_latent(h)
+        return model.decode_latent(
+            h, apply_norm=self.config.latent_final_norm == "decoder"
+        )
 
 
 def build_diffusion(config: DiffusionConfig) -> torch.nn.Module:

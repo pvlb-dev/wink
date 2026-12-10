@@ -438,6 +438,8 @@ class ImageTransformerBase(nn.Module):
         h: torch.Tensor,
         timesteps: torch.Tensor,
         y: torch.Tensor | None = None,
+        rotor_before: bool = False,
+        final_norm: bool = False,
     ) -> torch.Tensor:
         """Denoise a patch latent; no patchify and no decode.
 
@@ -453,6 +455,8 @@ class ImageTransformerBase(nn.Module):
                 "timesteps must be [B] matching the latent; got "
                 f"{tuple(timesteps.shape)} for batch {h.shape[0]}"
             )
+        if rotor_before and self.time_rotor is not None:
+            h = self.time_rotor(h, timesteps)
         if self.pos_embed is not None:
             h = h + self.pos_embed().unsqueeze(0)
         if self.class_embed is not None and y is not None:
@@ -463,7 +467,7 @@ class ImageTransformerBase(nn.Module):
                 h = h + code * mask
         if self.class_rotor is not None:
             h = self.class_rotor(h, y)
-        if self.time_rotor is not None:
+        if not rotor_before and self.time_rotor is not None:
             h = self.time_rotor(h, timesteps)
         if self.time_additive is not None:
             h = h + self.time_additive(timesteps)
@@ -471,10 +475,15 @@ class ImageTransformerBase(nn.Module):
             if hasattr(block, "sa"):
                 block.sa.image_start = 0
             h = block(h)
+        if final_norm:
+            h = self.ln_f(h)
         return h
 
-    def decode_latent(self, h: torch.Tensor) -> torch.Tensor:
-        h = self.ln_f(h)
+    def decode_latent(
+        self, h: torch.Tensor, apply_norm: bool = True
+    ) -> torch.Tensor:
+        if apply_norm:
+            h = self.ln_f(h)
         return self.unpatchify(self.head(h))
 
     def forward(
