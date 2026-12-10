@@ -44,6 +44,7 @@ class DiffusionConfig:
     # Where the time rotor acts in latent mode: after position/class (current
     # WINK) or before them (closer to DagoBERT's pre-transformer rotation).
     latent_rotor_order: str = "after"  # after | before
+    latent_head: bool = False
 
     def __post_init__(self) -> None:
         if self.timesteps < 1:

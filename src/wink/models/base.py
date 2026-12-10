@@ -62,6 +62,9 @@ class ImageModelConfig:
     # inside RAT; "rope2d" is sequential row+col GyRoPE inside Hyper; "none"
     # disables explicit positions.
     pos_embed: str = "learned2d"  # learned2d | row_rope | rope2d | none
+    # Add a HyperLinear latent head for epsilon/v prediction. Off for x0 and
+    # for all pixel checkpoints, so existing state dicts stay compatible.
+    latent_head: bool = False
 
     def __post_init__(self) -> None:
         if self.level < 1:
@@ -401,6 +404,11 @@ class ImageTransformerBase(nn.Module):
         self.blocks = self._build_blocks(config)
         self.ln_f = HyperRMSNorm(config.n_embd, level=config.level)
         self.head = PatchHead(config.n_embd, self.patch_dim, config.level)
+        self.latent_head = (
+            HyperLinear(config.n_embd, config.n_embd, level=config.level)
+            if config.latent_head
+            else None
+        )
         self.unpatchify = Unpatchify(
             config.patch_size, config.image_size, config.in_channels
         )

@@ -23,11 +23,12 @@ class LatentGaussianDiffusion(GaussianDiffusion):
     def __init__(self, config: DiffusionConfig):
         if config.space != "latent":
             raise ValueError("LatentGaussianDiffusion requires diffusion.space='latent'")
-        if config.prediction != "x0":
-            raise ValueError(
-                "latent v0.2 phase A only supports prediction='x0'; "
-                "epsilon/v need a latent head"
-            )
+        if config.prediction == "epsilon":
+            raise ValueError("latent epsilon prediction is not implemented yet")
+        if config.prediction not in {"x0", "v"}:
+            raise ValueError(f"unknown latent prediction {config.prediction!r}")
+        if config.prediction == "v" and not config.latent_head:
+            raise ValueError("latent v prediction requires diffusion.latent_head=True")
         super().__init__(config)
 
     @staticmethod
@@ -58,24 +59,36 @@ class LatentGaussianDiffusion(GaussianDiffusion):
         if noise is None:
             noise = torch.randn_like(h0)
         h_t = self.q_sample(h0, t, noise)
-        h_pred = model.forward_latent(h_t, t, y)
-        diff = h_pred - h0
-        latent_per = (diff.real ** 2 + diff.imag ** 2).mean(dim=(1, 2, 3))
-        x0_hat = model.decode_latent(h_pred)
+        h_feat = model.forward_latent(
+            h_t, t, y,
+            rotor_before=self.config.latent_rotor_order == "before",
+            final_norm=self.config.latent_final_norm == "denoiser",
+        )
+        s1, s2 = self._a(t)
+        if self.config.prediction == "v":
+            v_hat = model.latent_head(h_feat)
+            v_target = s1 * noise - s2 * h0
+            latent_mse = self._complex_mse(v_hat, v_target)
+            h0_hat = s1 * h_t - s2 * v_hat
+        else:
+            h0_hat = h_feat
+            latent_mse = self._complex_mse(h0_hat, h0)
+        x0_hat = model.decode_latent(
+            h0_hat, apply_norm=self.config.latent_final_norm == "decoder"
+        )
         data_per = F.mse_loss(x0_hat, x0, reduction="none").mean(dim=(1, 2, 3))
         if self.config.loss_mix == "alpha_bar":
-            s1, _ = self._a(t)
             data_w = s1.squeeze(-1).squeeze(-1).squeeze(-1) ** 2
         else:
-            data_w = torch.ones_like(latent_per)
+            data_w = torch.ones_like(data_per)
         loss = (
-            self.config.latent_loss_weight * latent_per
-            + self.config.data_loss_weight * data_w * data_per
-        ).mean()
+            self.config.latent_loss_weight * latent_mse
+            + self.config.data_loss_weight * (data_w * data_per).mean()
+        )
         return loss, {
             "loss": loss.detach(),
             "x0_mse": data_per.mean().detach(),
-            "latent_mse": latent_per.mean().detach(),
+            "latent_mse": latent_mse.detach(),
             "data_w": data_w.mean().detach(),
         }
 
@@ -143,15 +156,21 @@ class LatentGaussianDiffusion(GaussianDiffusion):
                 final_norm=self.config.latent_final_norm == "denoiser",
             )
             if guidance != 1.0 and y is not None:
-                pred_cond = model.forward_latent(h, t_batch, y, **kw)
-                pred_null = model.forward_latent(h, t_batch, None, **kw)
-                h0 = pred_null + guidance * (pred_cond - pred_null)
+                feat_cond = model.forward_latent(h, t_batch, y, **kw)
+                feat_null = model.forward_latent(h, t_batch, None, **kw)
+                feat = feat_null + guidance * (feat_cond - feat_null)
             else:
-                h0 = model.forward_latent(h, t_batch, y, **kw)
+                feat = model.forward_latent(h, t_batch, y, **kw)
 
             t_next = int(times[i + 1].item())
             s1, s2 = self._a(t_batch)
-            eps = (h - s1 * h0) / (s2 + EPS)
+            if self.config.prediction == "v":
+                v_hat = model.latent_head(feat)
+                h0 = s1 * h - s2 * v_hat
+                eps = s1 * v_hat + s2 * h
+            else:
+                h0 = feat
+                eps = (h - s1 * h0) / (s2 + EPS)
             s1n = self.sqrt_alpha_bar[t_next]
             ab_t = s1 * s1
             ab_n = s1n * s1n

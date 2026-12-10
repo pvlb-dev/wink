@@ -45,12 +45,23 @@ def test_latent_diffusion_loss_and_sample():
     assert torch.isfinite(out).all()
 
 
-def test_latent_rejects_epsilon_without_head():
+def test_latent_rejects_epsilon():
     try:
         LatentGaussianDiffusion(
             DiffusionConfig(space="latent", prediction="epsilon")
         )
     except ValueError as exc:
-        assert "x0" in str(exc)
+        assert "epsilon" in str(exc)
     else:
         raise AssertionError("epsilon latent config should fail")
+
+
+def test_latent_v_requires_head():
+    try:
+        LatentGaussianDiffusion(
+            DiffusionConfig(space="latent", prediction="v")
+        )
+    except ValueError as exc:
+        assert "latent_head" in str(exc)
+    else:
+        raise AssertionError("v without a latent head should fail")
