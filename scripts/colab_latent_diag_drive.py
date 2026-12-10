@@ -59,7 +59,8 @@ cfg["device"] = "cuda:0"
 cfg["data"]["root"] = str(DATA)
 cfg["data"]["download"] = True
 cfg["trainer"].update(
-    max_iters=1000, eval_interval=250, eval_iters=4,
+    max_iters=int(os.environ.get("DIAG_ITERS", "1000")),
+    eval_interval=250, eval_iters=4,
     save_interval=0, sample_interval=0,
     checkpoint_dir=str(DRIVE / "runs"), torch_threads=4,
 )
@@ -68,7 +69,7 @@ CONFIG.write_text(yaml.safe_dump(cfg, sort_keys=False))
 
 manifest = {
     "status": "running",
-    "tag": "link-diag-1k",
+    "tag": "link-diag-" + os.environ.get("DIAG_ITERS", "1000"),
     "config": "cifar10_rat_latent_w256_4l_10k",
     "pos_embed": cfg["model"]["pos_embed"],
     "space": cfg["diffusion"]["space"],
