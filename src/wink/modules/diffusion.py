@@ -34,6 +34,10 @@ class DiffusionConfig:
     latent_unit_rms: bool = True
     data_loss_weight: float = 1.0
     latent_loss_weight: float = 1.0
+    # "constant" is the v0.2 Phase A control. "alpha_bar" mirrors DagoBERT's
+    # epsilon/v auxiliary: the pixel decoder is weighted by the clean-signal
+    # fraction, so high-noise samples do not dominate it.
+    loss_mix: str = "constant"  # constant | alpha_bar
 
     def __post_init__(self) -> None:
         if self.timesteps < 1:
@@ -56,6 +60,10 @@ class DiffusionConfig:
         if not self.latent_unit_rms and self.space == "latent":
             # Explicitly allowed: this is the no-normalisation ablation.
             pass
+        if self.loss_mix not in {"constant", "alpha_bar"}:
+            raise ValueError(
+                f"unknown loss_mix {self.loss_mix!r}; expected 'constant' or 'alpha_bar'"
+            )
         if self.data_loss_weight < 0.0 or self.latent_loss_weight < 0.0:
             raise ValueError("data_loss_weight and latent_loss_weight must be >= 0")
         if self.data_loss_weight == 0.0 and self.latent_loss_weight == 0.0:

@@ -38,7 +38,7 @@ def test_latent_diffusion_loss_and_sample():
     y = torch.tensor([0, 1])
     loss, metrics = diff.loss(model, x, t, y)
     assert torch.isfinite(loss)
-    assert set(metrics) == {"loss", "x0_mse", "latent_mse"}
+    assert set(metrics) == {"loss", "x0_mse", "latent_mse", "data_w"}
     loss.backward()
     out = diff.sample(model, (2, 1, 8, 8), y=y, steps=2, seed=0)
     assert out.shape == x.shape

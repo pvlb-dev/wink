@@ -59,17 +59,24 @@ class LatentGaussianDiffusion(GaussianDiffusion):
             noise = torch.randn_like(h0)
         h_t = self.q_sample(h0, t, noise)
         h_pred = model.forward_latent(h_t, t, y)
-        latent_mse = self._complex_mse(h_pred, h0)
+        diff = h_pred - h0
+        latent_per = (diff.real ** 2 + diff.imag ** 2).mean(dim=(1, 2, 3))
         x0_hat = model.decode_latent(h_pred)
-        data_mse = F.mse_loss(x0_hat, x0)
+        data_per = F.mse_loss(x0_hat, x0, reduction="none").mean(dim=(1, 2, 3))
+        if self.config.loss_mix == "alpha_bar":
+            s1, _ = self._a(t)
+            data_w = s1.squeeze(-1).squeeze(-1).squeeze(-1) ** 2
+        else:
+            data_w = torch.ones_like(latent_per)
         loss = (
-            self.config.latent_loss_weight * latent_mse
-            + self.config.data_loss_weight * data_mse
-        )
+            self.config.latent_loss_weight * latent_per
+            + self.config.data_loss_weight * data_w * data_per
+        ).mean()
         return loss, {
             "loss": loss.detach(),
-            "x0_mse": data_mse.detach(),
-            "latent_mse": latent_mse.detach(),
+            "x0_mse": data_per.mean().detach(),
+            "latent_mse": latent_per.mean().detach(),
+            "data_w": data_w.mean().detach(),
         }
 
     @torch.no_grad()
