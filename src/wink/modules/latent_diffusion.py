@@ -123,6 +123,11 @@ class LatentGaussianDiffusion(GaussianDiffusion):
 
         for i, t_curr_t in enumerate(times):
             t_curr = int(t_curr_t.item())
+            if t_curr == 0:
+                # The previous DDIM update with t_next=0 already produced x0.
+                # Calling the denoiser at t=0 again re-conditions clean h0 and
+                # visibly collapses samples to a patch grid.
+                break
             t_batch = torch.full(
                 (batch,), t_curr, device=device, dtype=torch.long
             )
@@ -132,10 +137,6 @@ class LatentGaussianDiffusion(GaussianDiffusion):
                 h0 = pred_null + guidance * (pred_cond - pred_null)
             else:
                 h0 = model.forward_latent(h, t_batch, y)
-
-            if i == len(times) - 1:
-                h = h0
-                break
 
             t_next = int(times[i + 1].item())
             s1, s2 = self._a(t_batch)
