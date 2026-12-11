@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 from torch.utils.data import Dataset
 
 MNIST_BASE = "https://ossci-datasets.s3.amazonaws.com/mnist"
@@ -34,6 +35,9 @@ class DataConfig:
     name: str = "mnist"  # mnist | cifar10 | synthetic
     root: str = "examples/data"
     download: bool = True
+    # Optional resize after loading. The cache stays at the native resolution;
+    # this is a cheap diagnostic/training switch, e.g. 32 -> 16 for CIFAR.
+    image_size: int | None = None
 
 
 class ImageDataset(Dataset):
@@ -104,7 +108,10 @@ def _load_mnist(root: str, train: bool, download: bool) -> ImageDataset:
     cache = os.path.join(root, f"mnist_{split}.npz")
     if os.path.exists(cache):
         data = np.load(cache)
-        return ImageDataset(_to_float(data["images"]), torch.from_numpy(data["labels"]))
+        return _resize_dataset(
+            ImageDataset(_to_float(data["images"]), torch.from_numpy(data["labels"])),
+            config.image_size,
+        )
 
     base = _ensure_dir(os.path.join(root, "mnist"))
     if not download:
@@ -123,7 +130,24 @@ def _load_mnist(root: str, train: bool, download: bool) -> ImageDataset:
     images = _read_idx_images(image_path)
     labels = _read_idx_labels(label_path)
     np.savez_compressed(cache, images=images, labels=labels)
-    return ImageDataset(_to_float(images), torch.from_numpy(labels))
+    return _resize_dataset(
+        ImageDataset(_to_float(images), torch.from_numpy(labels)),
+        config.image_size,
+    )
+
+
+def _resize_dataset(dataset: ImageDataset, image_size: int | None) -> ImageDataset:
+    if image_size is None:
+        return dataset
+    if image_size <= 0:
+        raise ValueError(f"image_size must be positive, got {image_size}")
+    if dataset.images.shape[-1] == image_size:
+        return dataset
+    images = F.interpolate(
+        dataset.images, size=(image_size, image_size),
+        mode="bilinear", align_corners=False, antialias=True,
+    )
+    return ImageDataset(images, dataset.labels)
 
 
 def _read_cifar_batch(path: str) -> tuple[np.ndarray, np.ndarray]:
@@ -139,7 +163,10 @@ def _load_cifar10(root: str, train: bool, download: bool) -> ImageDataset:
     cache = os.path.join(root, f"cifar10_{split}.npz")
     if os.path.exists(cache):
         data = np.load(cache)
-        return ImageDataset(_to_float(data["images"]), torch.from_numpy(data["labels"]))
+        return _resize_dataset(
+            ImageDataset(_to_float(data["images"]), torch.from_numpy(data["labels"])),
+            config.image_size,
+        )
 
     if not download:
         raise FileNotFoundError(
@@ -168,7 +195,10 @@ def _load_cifar10(root: str, train: bool, download: bool) -> ImageDataset:
             os.path.join(extract_dir, "test_batch")
         )
     np.savez_compressed(cache, images=images_np, labels=labels_np)
-    return ImageDataset(_to_float(images_np), torch.from_numpy(labels_np))
+    return _resize_dataset(
+        ImageDataset(_to_float(images_np), torch.from_numpy(labels_np)),
+        config.image_size,
+    )
 
 
 def synthetic_dataset(
