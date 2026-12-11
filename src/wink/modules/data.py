@@ -103,14 +103,14 @@ def _to_float(images: np.ndarray) -> torch.Tensor:
     return torch.from_numpy(images.astype(np.float32) / 255.0 * 2.0 - 1.0)
 
 
-def _load_mnist(root: str, train: bool, download: bool) -> ImageDataset:
+def _load_mnist(root: str, train: bool, download: bool, image_size: int | None = None) -> ImageDataset:
     split = "train" if train else "test"
     cache = os.path.join(root, f"mnist_{split}.npz")
     if os.path.exists(cache):
         data = np.load(cache)
         return _resize_dataset(
             ImageDataset(_to_float(data["images"]), torch.from_numpy(data["labels"])),
-            config.image_size,
+            image_size,
         )
 
     base = _ensure_dir(os.path.join(root, "mnist"))
@@ -158,14 +158,14 @@ def _read_cifar_batch(path: str) -> tuple[np.ndarray, np.ndarray]:
     return data, labels
 
 
-def _load_cifar10(root: str, train: bool, download: bool) -> ImageDataset:
+def _load_cifar10(root: str, train: bool, download: bool, image_size: int | None = None) -> ImageDataset:
     split = "train" if train else "test"
     cache = os.path.join(root, f"cifar10_{split}.npz")
     if os.path.exists(cache):
         data = np.load(cache)
         return _resize_dataset(
             ImageDataset(_to_float(data["images"]), torch.from_numpy(data["labels"])),
-            config.image_size,
+            image_size,
         )
 
     if not download:
@@ -227,9 +227,9 @@ def synthetic_dataset(
 def load_dataset(config: DataConfig, train: bool) -> ImageDataset:
     name = config.name.lower()
     if name == "mnist":
-        return _load_mnist(config.root, train, config.download)
+        return _load_mnist(config.root, train, config.download, config.image_size)
     if name == "cifar10":
-        return _load_cifar10(config.root, train, config.download)
+        return _load_cifar10(config.root, train, config.download, config.image_size)
     if name == "synthetic":
         # `synthetic` is intended for tests; the real trainer uses MNIST/CIFAR.
         return synthetic_dataset(n=64 if train else 16)
