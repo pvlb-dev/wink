@@ -23,7 +23,10 @@ cfg['trainer'].update(checkpoint_dir=str(RESULTS/'runs'),torch_threads=4)
 cfg['mlflow']['experiment']=''; CONFIG.write_text(yaml.safe_dump(cfg,sort_keys=False))
 manifest={'status':'running','tag':NAME,'config':CFG_NAME,'pos_embed':cfg['model']['pos_embed'],'final_norm':cfg['diffusion'].get('latent_final_norm'),'rotor_order':cfg['diffusion'].get('latent_rotor_order'),'loss_mix':cfg['diffusion'].get('loss_mix'),'fid':None}
 (RESULTS/'manifest.json').write_text(json.dumps(manifest,indent=2))
-rc=run([sys.executable,'-m','wink.train','-c',str(CONFIG)],str(LOG),'train'); manifest['train_rc']=rc
+init=os.environ.get('LINK_INIT','')
+train_cmd=[sys.executable,'-m','wink.train','-c',str(CONFIG)]
+if init: train_cmd += ['--init-checkpoint', init]
+rc=run(train_cmd,str(LOG),'train'); manifest['train_rc']=rc
 if rc: manifest['status']='train_failed'; (RESULTS/'manifest.json').write_text(json.dumps(manifest,indent=2)); raise SystemExit(rc)
 ck=RESULTS/'runs/final.pt'
 rc=run([sys.executable,'-m','wink.eval','-c',str(CONFIG),'--checkpoint',str(ck),'-n','10000','--batch','64','--workdir',f'/content/link-{NAME}-fid','--out-json',str(REPORT),'--fid'],f'/content/link-{NAME}-fid.log','fid'); manifest['fid_rc']=rc
