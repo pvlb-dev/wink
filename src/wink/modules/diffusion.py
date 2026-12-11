@@ -45,6 +45,10 @@ class DiffusionConfig:
     # WINK) or before them (closer to DagoBERT's pre-transformer rotation).
     latent_rotor_order: str = "after"  # after | before
     latent_head: bool = False
+    # Normalize the sampler's x0 estimate to unit RMS, mirroring DagoBERT's
+    # x0 estimate normalization. Training is unchanged; this is an inference
+    # parameterization switch.
+    latent_normalize_x0: bool = False
 
     def __post_init__(self) -> None:
         if self.timesteps < 1:
