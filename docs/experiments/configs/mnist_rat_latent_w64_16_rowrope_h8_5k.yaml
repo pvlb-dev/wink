@@ -40,7 +40,7 @@ trainer:
   save_interval: 1000
   sample_interval: 1000
   sample_count: 16
-  torch_threads: 4
+  torch_threads: 8
   ema_decay: 0.999
   lr_schedule: constant
 mlflow:
