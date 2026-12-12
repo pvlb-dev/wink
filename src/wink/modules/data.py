@@ -132,7 +132,7 @@ def _load_mnist(root: str, train: bool, download: bool, image_size: int | None =
     np.savez_compressed(cache, images=images, labels=labels)
     return _resize_dataset(
         ImageDataset(_to_float(images), torch.from_numpy(labels)),
-        config.image_size,
+        image_size,
     )
 
 
@@ -197,7 +197,7 @@ def _load_cifar10(root: str, train: bool, download: bool, image_size: int | None
     np.savez_compressed(cache, images=images_np, labels=labels_np)
     return _resize_dataset(
         ImageDataset(_to_float(images_np), torch.from_numpy(labels_np)),
-        config.image_size,
+        image_size,
     )
 
 
