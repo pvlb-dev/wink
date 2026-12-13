@@ -65,6 +65,10 @@ class ImageModelConfig:
     # Add a HyperLinear latent head for epsilon/v prediction. Off for x0 and
     # for all pixel checkpoints, so existing state dicts stay compatible.
     latent_head: bool = False
+    # Order of the two independent isometries in closed-set conditioning.
+    # "before" = class rotor then time rotor; "after" = time rotor then class
+    # rotor. In H+ the axes are separate, so these do not commute.
+    class_rotor_order: str = "before"  # before | after
 
     def __post_init__(self) -> None:
         if self.level < 1:
@@ -378,6 +382,12 @@ class ImageTransformerBase(nn.Module):
             if config.text_vocab_size > 0
             else None
         )
+        if config.class_rotor_order not in {"before", "after"}:
+            raise ValueError(
+                f"unknown class_rotor_order {config.class_rotor_order!r}; "
+                "expected 'before' or 'after'"
+            )
+        self.class_rotor_order = config.class_rotor_order
         self.class_conditioning = config.class_conditioning
         self.cond_channels = config.cond_channels
         self.class_embed = (
@@ -473,10 +483,18 @@ class ImageTransformerBase(nn.Module):
                 code = self.class_embed(y.clamp(min=0))
                 mask = valid.view(-1, 1, 1, 1).to(code.dtype)
                 h = h + code * mask
-        if self.class_rotor is not None:
-            h = self.class_rotor(h, y)
-        if not rotor_before and self.time_rotor is not None:
-            h = self.time_rotor(h, timesteps)
+        # Two independent rotors; their order is a real parameterization
+        # question for H+. Keep their learned axes separate.
+        if self.class_rotor_order == "before":
+            if self.class_rotor is not None:
+                h = self.class_rotor(h, y)
+            if not rotor_before and self.time_rotor is not None:
+                h = self.time_rotor(h, timesteps)
+        else:
+            if not rotor_before and self.time_rotor is not None:
+                h = self.time_rotor(h, timesteps)
+            if self.class_rotor is not None:
+                h = self.class_rotor(h, y)
         if self.time_additive is not None:
             h = h + self.time_additive(timesteps)
         for block in self.blocks:
@@ -525,16 +543,21 @@ class ImageTransformerBase(nn.Module):
                 code = self.class_embed(y.clamp(min=0))
                 mask = valid.view(-1, 1, 1, 1).to(code.dtype)
                 h = h + code * mask
-        if self.class_rotor is not None:
-            h = self.class_rotor(h, y)
-
         # Time is a property of the noisy image, not of clean text tokens.
         if text_len:
             h_img = h[:, text_len:]
         else:
             h_img = h
-        if self.time_rotor is not None:
-            h_img = self.time_rotor(h_img, timesteps)
+        if self.class_rotor_order == "before":
+            if self.class_rotor is not None:
+                h_img = self.class_rotor(h_img, y)
+            if self.time_rotor is not None:
+                h_img = self.time_rotor(h_img, timesteps)
+        else:
+            if self.time_rotor is not None:
+                h_img = self.time_rotor(h_img, timesteps)
+            if self.class_rotor is not None:
+                h_img = self.class_rotor(h_img, y)
         if self.time_additive is not None:
             h_img = h_img + self.time_additive(timesteps)
         if text_len:
