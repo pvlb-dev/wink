@@ -29,6 +29,7 @@ diffusion:
   data_loss_weight: 1.0
   latent_loss_weight: 1.0
   loss_mix: constant
+  latent_loss_type: rotor
 trainer:
   batch_size: 64
   max_iters: 10000
