@@ -3,11 +3,17 @@
 MNIST 16×16 latent, **level 2 / quaternion**, `n_embd=64`, `n_head=16`, 4 layers,
 `class_conditioning: rotor`; Class- and Time-Rotor have **separate learned axes**.
 
-## Why this run exists
+## Why the earlier runs stopped
 
-- 500-step foreground attempts hit the 590 s command timeout (not a model hang).
-- The `after` run was never started because it was chained after `before` with `&&`.
-- A 200-step run is short enough to finish in one command.
+The model was **not** deadlocked. It was the harness:
+
+- a 500-step H2 run takes ~13 min; the foreground command had a 590 s timeout;
+- the `after` run was chained with `&&` behind `before`, so when `before` was
+  cut off, `after` never started.
+
+The 200-step runs fit in one command and both completed. The full 5k segmented
+runner starts, but the long-lived background job is killed by the harness before
+it can accumulate segments. That is a tooling limit, not a training failure.
 
 ## Result
 
