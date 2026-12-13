@@ -22,8 +22,22 @@ it can accumulate segments. That is a tooling limit, not a training failure.
 | `class_rotor → time_rotor` | 0.1736 |
 | `time_rotor → class_rotor` | 0.1750 |
 
-Samples at 200 are still mean-like; no meaningful order effect is visible yet.
-This is a **200-step diagnostic**, not a 5k conclusion.
+At 200, samples are still mean-like and the order effect is negligible.
+
+## Full 5k
+
+The segmented runner completed both orders:
+
+| order | val x0 @5k |
+|---|---:|
+| `class_rotor → time_rotor` | **0.0287** |
+| `time_rotor → class_rotor` | 0.0663 |
+
+The **class-rotor-before-time** order is clearly better on val and visibly
+cleaner. Both still generate recognizable digits, so the comparison is real.
+
+![before](../assets/mnist/mnist_h2_classrotor_before_5k.png)
+![after](../assets/mnist/mnist_h2_classrotor_after_5k.png)
 
 - before: [samples](../assets/mnist/mnist_h2_classrotor_before_200.png)
 - after: [samples](../assets/mnist/mnist_h2_classrotor_after_200.png)
