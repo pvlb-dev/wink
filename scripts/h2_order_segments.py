@@ -13,13 +13,13 @@ def train(order):
     for start in range(0,TOTAL,STEP):
         end=start+STEP
         c=yaml.safe_load(BASE[order].read_text())
-        c['trainer'].update(initial_step=start,max_iters=end,save_interval=0,sample_interval=0,eval_interval=STEP,eval_iters=10,torch_threads=8)
+        c['trainer'].update(initial_step=start,max_iters=end,save_interval=0,sample_interval=0,eval_interval=STEP,eval_iters=10,torch_threads=4)
         c['trainer']['checkpoint_dir']=str(OUT/f'{order}_seg_{end:04d}')
         cfg=ROOT/f'.h2_{order}_{end}.yaml'; cfg.write_text(yaml.safe_dump(c,sort_keys=False))
         cmd=[sys.executable,'-u','-m','wink.train','-c',str(cfg)]
         if ckpt is not None: cmd += ['--init-checkpoint',str(ckpt)]
         log=open(OUT/f'{order}_seg_{end:04d}.log','w')
-        p=subprocess.run(cmd,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,timeout=540)
+        p=subprocess.run(cmd,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,timeout=900)
         log.close(); print(order,end,p.returncode,flush=True)
         if p.returncode: raise SystemExit(f'{order} {end} failed')
         ckpt=OUT/f'{order}_seg_{end:04d}'/'final.pt'
