@@ -13,7 +13,7 @@ for start in range(START,TOTAL,STEP):
  cmd=[sys.executable,'-u','-m','wink.train','-c',str(cfg)]
  if ckpt is not None: cmd += ['--init-checkpoint',str(ckpt)]
  log=open(OUT/f'seg_{end:05d}.log','w')
- p=subprocess.run(cmd,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,timeout=900); log.close()
+ p=subprocess.run(cmd,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,timeout=1800); log.close()
  print(NAME,end,p.returncode,flush=True)
  if p.returncode: raise SystemExit(f'{NAME} {end} failed')
  ckpt=OUT/f'seg_{end:05d}'/'final.pt'
