@@ -1,0 +1,68 @@
+device: cpu
+seed: 1337
+model:
+  arch: rat
+  level: 2
+  image_size: 16
+  in_channels: 1
+  patch_size: 4
+  n_head: 16
+  n_embd: 64
+  n_layer: 4
+  dropout: 0.0
+  num_classes: 10
+  time_conditioning: rotor
+  pos_embed: row_rope
+  class_conditioning: rotor
+  class_rotor_order: before
+diffusion:
+  timesteps: 200
+  schedule: linear
+  prediction: x0
+  beta_start: 0.0001
+  beta_end: 0.02
+  sampler: ddim
+  sampler_steps: 50
+  eta: 0.0
+  space: latent
+  latent_unit_rms: true
+  data_loss_weight: 1.0
+  latent_loss_weight: 1.0
+  loss_mix: constant
+  latent_loss_type: rotor
+trainer:
+  batch_size: 64
+  max_iters: 10000
+  eval_interval: 250
+  eval_iters: 20
+  learning_rate: 0.001
+  weight_decay: 0.01
+  seed: 1337
+  gamma_max: 1.0
+  checkpoint_dir: examples/saved/mnist_h2_rotor_anti_beta_10k
+  save_interval: 1000
+  sample_interval: 1000
+  sample_count: 16
+  torch_threads: 4
+  ema_decay: 0.999
+  lr_schedule: constant
+  initial_step: 0
+  timestep_sampling: beta
+  timestep_beta_a: 2.2
+  timestep_beta_b: 1.0
+mlflow:
+  experiment: ''
+  run_name: mnist-h2-rotor-anti_beta-10k
+  tags:
+    dataset: mnist-16
+    seq_len: '16'
+    timesteps: '200'
+    ema: '0.999'
+  tracking_uri: sqlite:///mlflow.db
+  log_interval: 10
+  system_metrics: false
+data:
+  name: mnist
+  root: examples/data
+  download: true
+  image_size: 16
