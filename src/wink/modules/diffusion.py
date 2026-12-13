@@ -49,6 +49,9 @@ class DiffusionConfig:
     # x0 estimate normalization. Training is unchanged; this is an inference
     # parameterization switch.
     latent_normalize_x0: bool = False
+    # x0 latent objective: "rotor" is DagoBERT's cd_rotor_loss; "mse" is the
+    # previous complex-element MSE control.
+    latent_loss_type: str = "rotor"  # rotor | mse
 
     def __post_init__(self) -> None:
         if self.timesteps < 1:
@@ -80,6 +83,11 @@ class DiffusionConfig:
             raise ValueError(
                 f"unknown latent_rotor_order {self.latent_rotor_order!r}; "
                 "expected 'after' or 'before'"
+            )
+        if self.latent_loss_type not in {"rotor", "mse"}:
+            raise ValueError(
+                f"unknown latent_loss_type {self.latent_loss_type!r}; "
+                "expected 'rotor' or 'mse'"
             )
         if self.loss_mix not in {"constant", "alpha_bar"}:
             raise ValueError(

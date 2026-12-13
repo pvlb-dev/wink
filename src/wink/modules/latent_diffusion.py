@@ -10,6 +10,8 @@ from __future__ import annotations
 import torch
 import torch.nn.functional as F
 
+from tardits.modules.core import cd_conjugate, cd_mul
+
 from wink.modules.diffusion import EPS, DiffusionConfig, GaussianDiffusion
 
 
@@ -35,6 +37,20 @@ class LatentGaussianDiffusion(GaussianDiffusion):
     def _complex_mse(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
         diff = a - b
         return (diff.real ** 2 + diff.imag ** 2).mean()
+
+    @staticmethod
+    def _cd_rotor_loss(
+        h_pred: torch.Tensor, h_target: torch.Tensor, level: int
+    ) -> torch.Tensor:
+        """Cayley-Dickson rotor alignment: h_pred * conj(h_target) -> identity."""
+        prod = cd_mul(
+            h_pred, cd_conjugate(h_target, level=level), level=level
+        )
+        target_real = torch.zeros_like(prod.real)
+        target_real[..., 0] = 1.0
+        return F.mse_loss(prod.real, target_real) + F.mse_loss(
+            prod.imag, torch.zeros_like(prod.imag)
+        )
 
     @staticmethod
     def _unit_rms(h: torch.Tensor) -> torch.Tensor:
@@ -69,10 +85,18 @@ class LatentGaussianDiffusion(GaussianDiffusion):
             v_hat = model.latent_head(h_feat)
             v_target = s1 * noise - s2 * h0
             latent_mse = self._complex_mse(v_hat, v_target)
+            latent_loss = latent_mse
             h0_hat = s1 * h_t - s2 * v_hat
         else:
             h0_hat = h_feat
             latent_mse = self._complex_mse(h0_hat, h0)
+            if self.config.latent_loss_type == "rotor":
+                latent_loss = self._cd_rotor_loss(
+                    h0_hat, h0, self.config.level if hasattr(self.config, "level")
+                    else getattr(model.config, "level", 1)
+                )
+            else:
+                latent_loss = latent_mse
         x0_hat = model.decode_latent(
             h0_hat, apply_norm=self.config.latent_final_norm == "decoder"
         )
@@ -82,13 +106,14 @@ class LatentGaussianDiffusion(GaussianDiffusion):
         else:
             data_w = torch.ones_like(data_per)
         loss = (
-            self.config.latent_loss_weight * latent_mse
+            self.config.latent_loss_weight * latent_loss
             + self.config.data_loss_weight * (data_w * data_per).mean()
         )
         return loss, {
             "loss": loss.detach(),
             "x0_mse": data_per.mean().detach(),
             "latent_mse": latent_mse.detach(),
+            "latent_loss": latent_loss.detach(),
             "data_w": data_w.mean().detach(),
         }
 
