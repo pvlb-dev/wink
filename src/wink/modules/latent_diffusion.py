@@ -114,6 +114,7 @@ class LatentGaussianDiffusion(GaussianDiffusion):
             "x0_mse": data_per.mean().detach(),
             "latent_mse": latent_mse.detach(),
             "latent_loss": latent_loss.detach(),
+            "data_loss": data_per.mean().detach(),
             "data_w": data_w.mean().detach(),
         }
 

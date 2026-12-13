@@ -44,6 +44,11 @@ class TrainerConfig:
     # learning_rate to min_lr over max_iters for the longer runs.
     lr_schedule: str = "constant"
     min_lr: float = 0.0
+    # DagoBERT-style timestep sampling. "beta" favours low t, so the model
+    # sees less noise / more data structure per step.
+    timestep_sampling: str = "uniform"  # uniform | beta
+    timestep_beta_a: float = 1.0
+    timestep_beta_b: float = 2.2
 
     def __post_init__(self) -> None:
         if self.batch_size < 1:
@@ -93,6 +98,13 @@ class TrainerConfig:
             raise ValueError(
                 f"min_lr must be in [0, learning_rate], got {self.min_lr}"
             )
+        if self.timestep_sampling not in {"uniform", "beta"}:
+            raise ValueError(
+                f"unknown timestep_sampling {self.timestep_sampling!r}; "
+                "expected 'uniform' or 'beta'"
+            )
+        if self.timestep_beta_a <= 0 or self.timestep_beta_b <= 0:
+            raise ValueError("timestep_beta_a/b must be positive")
 
 
 class Trainer:
@@ -195,6 +207,15 @@ class Trainer:
         return lr
 
     def _sample_t(self, batch: int) -> torch.Tensor:
+        if self.config.timestep_sampling == "beta":
+            dist = torch.distributions.Beta(
+                float(self.config.timestep_beta_a),
+                float(self.config.timestep_beta_b),
+            )
+            u = dist.sample((batch,)).to(self.device)
+            return (u * (self.diffusion.timesteps - 1)).long().clamp(
+                0, self.diffusion.timesteps - 1
+            )
         return torch.randint(
             0,
             self.diffusion.timesteps,
@@ -276,6 +297,8 @@ class Trainer:
             noise_gen = torch.Generator(device=self.device).manual_seed(base)
             losses = []
             x0_losses = []
+            latent_losses = []
+            data_losses = []
             for _ in range(self.config.eval_iters):
                 indices = torch.randint(
                     len(dataset), (self.config.batch_size,), generator=data_gen
@@ -306,8 +329,16 @@ class Trainer:
                 loss, metrics = self.diffusion.loss(self.model, x0, t, y, noise)
                 losses.append(loss.item())
                 x0_losses.append(metrics["x0_mse"].item())
+                if "latent_loss" in metrics:
+                    latent_losses.append(metrics["latent_loss"].item())
+                if "data_loss" in metrics:
+                    data_losses.append(metrics["data_loss"].item())
             out[f"{split}_loss"] = float(torch.tensor(losses).mean())
             out[f"{split}_x0_mse"] = float(torch.tensor(x0_losses).mean())
+            if latent_losses:
+                out[f"{split}_latent_loss"] = float(torch.tensor(latent_losses).mean())
+            if data_losses:
+                out[f"{split}_data_loss"] = float(torch.tensor(data_losses).mean())
         self.model.train()
         return out
 

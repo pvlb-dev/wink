@@ -126,6 +126,11 @@ class ConsoleLogger:
             f"(train x0 {losses['train_x0_mse']:.4f}, "
             f"val x0 {losses['val_x0_mse']:.4f})"
         )
+        if "val_latent_loss" in losses and "val_data_loss" in losses:
+            print(
+                f"  latent {losses['val_latent_loss']:.4f} | "
+                f"data {losses['val_data_loss']:.4f}"
+            )
 
     def on_step(self, trainer, loss) -> None:
         return
