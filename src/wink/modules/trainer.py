@@ -258,6 +258,7 @@ class Trainer:
                 ),
                 generator=self._noise_gen,
                 device=self.device,
+                dtype=torch.complex64,
             )
         else:
             noise = self._sample_noise(tuple(x0.shape))
@@ -321,6 +322,7 @@ class Trainer:
                         ),
                         generator=noise_gen,
                         device=self.device,
+                        dtype=torch.complex64,
                     )
                 else:
                     noise = torch.randn(

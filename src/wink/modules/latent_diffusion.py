@@ -160,7 +160,12 @@ class LatentGaussianDiffusion(GaussianDiffusion):
             generator.manual_seed(int(seed))
 
         def randn(shape_: tuple[int, ...]) -> torch.Tensor:
-            return torch.randn(shape_, generator=generator, device=device)
+            return torch.randn(
+                shape_,
+                dtype=torch.complex64,
+                generator=generator,
+                device=device,
+            )
 
         h = randn((batch, t_len, n_embd, hd))
         times = torch.linspace(
