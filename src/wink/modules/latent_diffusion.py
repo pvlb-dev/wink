@@ -70,6 +70,11 @@ class LatentGaussianDiffusion(GaussianDiffusion):
                 "latent v0.2 supports additive/rotor class conditioning, not channel planes"
             )
         h0 = model.encode_image(x0, y)
+        if self.config.latent_unit_rms and getattr(model, "latent_norm", None) is not None:
+            raise ValueError(
+                "latent_unit_rms and model.latent_norm='hyper_rms' are both active; "
+                "disable latent_unit_rms"
+            )
         if self.config.latent_unit_rms:
             h0 = self._unit_rms(h0)
         if noise is None:

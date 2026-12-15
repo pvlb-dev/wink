@@ -69,6 +69,10 @@ class ImageModelConfig:
     # "before" = class rotor then time rotor; "after" = time rotor then class
     # rotor. In H+ the axes are separate, so these do not commute.
     class_rotor_order: str = "before"  # before | after
+    # Normalize the PatchEmbed clean latent. "none" keeps the historical
+    # diffusion-level latent_unit_rms switch; "hyper_rms" uses the shared
+    # per-token HyperRMSNorm and replaces that global unit-RMS.
+    latent_norm: str = "none"  # none | hyper_rms
 
     def __post_init__(self) -> None:
         if self.level < 1:
@@ -97,6 +101,11 @@ class ImageModelConfig:
             raise ValueError(
                 f"n_embd ({self.n_embd}) must be divisible by n_head "
                 f"({self.n_head})"
+            )
+        if self.latent_norm not in {"none", "hyper_rms"}:
+            raise ValueError(
+                f"unknown latent_norm {self.latent_norm!r}; "
+                "expected 'none' or 'hyper_rms'"
             )
         if not 0.0 <= self.dropout < 1.0:
             raise ValueError(f"dropout must be in [0, 1), got {self.dropout}")
@@ -361,6 +370,11 @@ class ImageTransformerBase(nn.Module):
         self.patch_embed = PatchEmbed(
             self.input_patch_dim, config.n_embd, config.level
         )
+        self.latent_norm = (
+            HyperRMSNorm(config.n_embd, level=config.level)
+            if config.latent_norm == "hyper_rms"
+            else None
+        )
         self.pos_embed = (
             FactorizedPositionEmbedding(
                 self.grid_size,
@@ -449,7 +463,10 @@ class ImageTransformerBase(nn.Module):
         """Image -> clean patch latent, before position/class/time conditioning."""
         if x.ndim != 4:
             raise ValueError(f"expected [B, C, H, W], got {tuple(x.shape)}")
-        return self.patch_embed(self.patchify(self._add_cond_plane(x, y)))
+        h = self.patch_embed(self.patchify(self._add_cond_plane(x, y)))
+        if self.latent_norm is not None:
+            h = self.latent_norm(h)
+        return h
 
     def forward_latent(
         self,
