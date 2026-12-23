@@ -25,7 +25,7 @@ def test_tiny_batch_overfits(tmp_path):
             max_iters=40,
             eval_interval=20,
             eval_iters=4,
-            learning_rate=1e-3,
+            learning_rate=1e-2,  # SGraDeMom: SGD+momentum needs a larger step than AdamW
             checkpoint_dir=str(tmp_path),
             save_interval=20,
             sample_interval=0,

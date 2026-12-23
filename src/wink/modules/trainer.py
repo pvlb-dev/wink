@@ -10,6 +10,8 @@ import torch
 import torch.distributed as dist
 import torch.nn as nn
 
+from tardits.modules.optim import SGraDeMom
+
 from wink.modules.diffusion import GaussianDiffusion
 from wink.modules.logging import ConsoleLogger, save_image_grid
 
@@ -27,7 +29,9 @@ class TrainerConfig:
     eval_interval: int = 250
     eval_iters: int = 20
     learning_rate: float = 2e-4
-    weight_decay: float = 0.01
+    # Kept for old YAMLs; SGraDeMom does not use weight decay.
+    weight_decay: float = 0.0
+    momentum: float = 0.9
     gamma_max: float = 1.0
     checkpoint_dir: str = ""
     save_interval: int = 500
@@ -68,6 +72,8 @@ class TrainerConfig:
             raise ValueError(
                 f"weight_decay must be non-negative, got {self.weight_decay}"
             )
+        if self.momentum < 0:
+            raise ValueError(f"momentum must be >= 0, got {self.momentum}")
         if self.sample_count < 1:
             raise ValueError(
                 f"sample_count must be >= 1, got {self.sample_count}"
@@ -115,10 +121,10 @@ class Trainer:
         self.train_dataset = train_dataset
         self.val_dataset = val_dataset
         self.device = next(self.raw_model.parameters()).device
-        self.optimizer = torch.optim.AdamW(
+        self.optimizer = SGraDeMom(
             self.raw_model.parameters(),
             lr=config.learning_rate,
-            weight_decay=config.weight_decay,
+            momentum=config.momentum,
         )
         self.step = int(config.initial_step)
         self.loggers = list(loggers) if (loggers is not None and self.rank == 0) else []
