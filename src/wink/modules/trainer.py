@@ -344,6 +344,15 @@ class Trainer:
         if self.rank != 0:
             return ""
         self.raw_model.save_checkpoint(path, state_dict=state)
+        # Resume payload: the sampling weights remain in model_state_dict (EMA);
+        # raw weights, optimizer momentum, EMA and step are extra.
+        payload = torch.load(path, map_location="cpu", weights_only=False)
+        payload["raw_model_state_dict"] = self.raw_model.state_dict()
+        payload["optimizer_state_dict"] = self.optimizer.state_dict()
+        payload["step"] = int(self.step)
+        if self.ema_model is not None:
+            payload["ema_model_state_dict"] = self.ema_model.state_dict()
+        torch.save(payload, path)
         return path
 
     def run(self) -> None:
