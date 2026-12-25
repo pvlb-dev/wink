@@ -49,6 +49,12 @@ def main() -> None:
         help="Load model weights from a WINK checkpoint before training",
     )
     parser.add_argument(
+        "--resume",
+        type=str,
+        default=None,
+        help="Resume from a WINK checkpoint (model, EMA, optimizer, step)",
+    )
+    parser.add_argument(
         "--arch",
         "-a",
         type=str,
@@ -93,6 +99,14 @@ def main() -> None:
     val_dataset = load_dataset(data_conf, train=False)
 
     raw_model = build_model(arch, model_conf).to(device)
+    resume = None
+    if args.resume:
+        resume = torch.load(args.resume, map_location="cpu", weights_only=False)
+        raw_model.load_state_dict(
+            resume.get("raw_model_state_dict", resume["model_state_dict"])
+        )
+        if rank == 0:
+            print(f"resuming from {args.resume} (step {resume.get('step', '?')})")
     if args.init_checkpoint:
         init = torch.load(args.init_checkpoint, map_location="cpu", weights_only=False)
         raw_model.load_state_dict(init["model_state_dict"])
@@ -127,6 +141,14 @@ def main() -> None:
         raw_model=raw_model,
         rank=rank,
     )
+    if resume is not None:
+        trainer.step = int(resume.get("step", trainer.step))
+        if "optimizer_state_dict" in resume:
+            trainer.optimizer.load_state_dict(resume["optimizer_state_dict"])
+        if trainer.ema_model is not None and "ema_model_state_dict" in resume:
+            trainer.ema_model.load_state_dict(resume["ema_model_state_dict"])
+        if rank == 0:
+            print(f"resumed optimizer/EMA at step {trainer.step}")
     trainer.run()
 
     if distributed:
