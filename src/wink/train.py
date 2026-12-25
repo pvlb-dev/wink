@@ -114,7 +114,13 @@ def main() -> None:
             print(f"initialized from {args.init_checkpoint} (step {init.get('step', '?')})")
     diffusion = build_diffusion(diffusion_conf).to(device)
     model = raw_model
-    if distributed:
+    if distributed and diffusion_conf.space == "latent":
+        # Latent loss calls encode_image/forward_latent/decode_latent, which are
+        # not reachable through DDP.forward. Run the raw module and all-reduce
+        # gradients manually in Trainer._train_step instead.
+        if rank == 0:
+            print("DDP: latent path uses manual gradient all-reduce")
+    elif distributed:
         model = torch.nn.parallel.DistributedDataParallel(
             raw_model, device_ids=[local_rank], output_device=local_rank
         )

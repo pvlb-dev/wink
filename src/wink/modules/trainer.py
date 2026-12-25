@@ -272,6 +272,19 @@ class Trainer:
 
         self.optimizer.zero_grad(set_to_none=True)
         loss.backward()
+        if (
+            dist.is_available()
+            and dist.is_initialized()
+            and not isinstance(
+                self.model, torch.nn.parallel.DistributedDataParallel
+            )
+        ):
+            # Latent DDP path: synchronize all raw-model gradients manually.
+            world = dist.get_world_size()
+            for param in self.raw_model.parameters():
+                if param.grad is not None:
+                    dist.all_reduce(param.grad, op=dist.ReduceOp.SUM)
+                    param.grad.div_(world)
         self.optimizer.step()
         self._project_gamma()
         self._update_ema()
